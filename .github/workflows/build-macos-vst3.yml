@@ -10,11 +10,17 @@ on:
         description: Build only missing platform artifacts
         type: choice
         default: all
-        options: [all, arm64-and-au, intel, au]
+        options: [all, arm64-and-au, intel, au, installer]
+      build_run:
+        description: For installer-only recovery, original build run ID (set source_ref to its full SHA)
+        type: string
+        required: false
 permissions:
   contents: read
+  actions: read
 jobs:
   build-macos:
+    if: inputs.targets != 'installer'
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -127,7 +133,10 @@ jobs:
           retention-days: 14
   installer:
     name: Universal installer and component selection tests
-    if: inputs.targets == 'all'
+    if: >-
+      always() && !cancelled() &&
+      ((inputs.targets == 'all' && needs.build-macos.result == 'success') ||
+      (inputs.targets == 'installer' && inputs.build_run != '' && inputs.source_ref != ''))
     needs: build-macos
     runs-on: macos-15
     steps:
@@ -136,6 +145,8 @@ jobs:
         with:
           pattern: DB-5035-Qing-Compressor-1.2.8-macOS-*
           path: inputs
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.targets == 'installer' && inputs.build_run || github.run_id }}
       - name: Combine matching slices and verify the installation matrix
         env:
           SOURCE_SHA: ${{ inputs.source_ref || github.sha }}

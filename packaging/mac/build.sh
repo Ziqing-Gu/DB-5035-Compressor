@@ -29,7 +29,7 @@ component() {
   local bundle="$root/$name.$2"
   local opts="$work/$1.plist"
   codesign --verify --deep --strict "$bundle"
-  lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/$name"
+  lipo "$bundle/Contents/MacOS/$name" -verify_arch arm64 x86_64
   test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")" = "$version"
   pkgbuild --analyze --root "$root" "$opts"
   /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" -c "Set :0:BundleOverwriteAction upgrade" "$opts"

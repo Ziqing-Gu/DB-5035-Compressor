@@ -12,7 +12,7 @@ installer -showChoiceChangesXML -pkg "$pkg" -target / > choices.plist
 plutil -p choices.plist
 check() {
   codesign --verify --deep --strict "$1"
-  lipo -verify_arch arm64 x86_64 "$1/Contents/MacOS/$name"
+  lipo "$1/Contents/MacOS/$name" -verify_arch arm64 x86_64
   test "$(plutil -extract CFBundleShortVersionString raw "$1/Contents/Info.plist")" = 1.2.8
   shasum -a 256 "$1/Contents/MacOS/$name"
 }
