@@ -36,7 +36,7 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 许可证标识为 `LicenseRef-Qing-Audio-NC-Source-Share-1.0`，没有 “or later” 选项。第三方许可独立适用，既有分发版本已授予的权利不变。 / Identifier: `LicenseRef-Qing-Audio-NC-Source-Share-1.0`, with no “or later” option. Third-party licenses remain separate; previously distributed copies retain rights already granted.
 
-## 3. 最新版本下载与说明书 / Latest downloads and manuals
+## 3. 最新版本下载与安装说明 / Latest downloads and installation guides
 
 **[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.2.8 Stable · 2026-12-13](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.2.8)
 
@@ -44,10 +44,10 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 |---|---|
 | Windows 10/11 x64 · VST3 | [Windows 安装包 / Setup (EXE)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Windows-x64-Setup.exe) |
 | macOS 11+ · Apple Silicon / Intel · VST3 / AU | [Mac 安装包 / Installer (PKG)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-macOS.pkg) |
-| 中文安装与升级 | [安装说明（中文 TXT）](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Install-ZH.txt) |
+| 中文安装与升级 | [DB-5035-1.2.8-中文安装说明.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-1.2.8.txt) |
 | Installation & upgrade | [Installation guide (English TXT)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Install-EN.txt) |
-| 中文使用手册 | [用户手册（中文 PDF）](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Manual-ZH.pdf) |
-| English user manual | [User manual (English PDF)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Manual-EN.pdf) |
+
+操作说明见插件内置 **HELP**。 / For usage instructions, open **HELP** in the plug-in.
 
 **Mac 怎么选？** 只用 Cubase、Nuendo 等 VST3 宿主，取消勾选 AU；只用 Logic Pro 或 GarageBand，选 AU 即可。两类宿主都用就都选。两个组件均兼容 Apple Silicon 和 Intel，取消勾选不会卸载该组件。旧工程仍需安装原插件格式。
 

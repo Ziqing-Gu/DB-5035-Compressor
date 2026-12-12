@@ -1,5 +1,11 @@
 # DB-5035 Qing Compressor — AI Development Handoff
 
+## 2026-12-13 · 文档交付更正 / Documentation policy
+
+以插件内置 HELP 为唯一操作说明，不再制作或发布独立手册。1.2.8 的交付清单更正为两个安装包和两份安装说明 TXT，取代下文初次发布时的清单。中文资料用中文文件名，英文资料用英文文件名。若发布平台不保留中文文件名，使用完整中文显示名和中文链接文字。
+
+Use the built-in HELP for operating instructions. The revised 1.2.8 delivery includes two installers and two installation TXT files only, superseding the initial list below. Use filenames in the document's language and retain a localized display label when a platform normalizes filenames.
+
 ## 2026-12-13 · 1.2.8 published / 已发布
 
 - [Release v1.2.8](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.2.8) · Windows x64 VST3 EXE + macOS Universal 2 VST3/AU PKG，附中英文安装说明与用户手册。 / Includes bilingual installation guides and manuals.
