@@ -31,8 +31,15 @@ component() {
   codesign --verify --deep --strict "$bundle"
   lipo "$bundle/Contents/MacOS/$name" -verify_arch arm64 x86_64
   test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")" = "$version"
-  pkgbuild --analyze --root "$root" "$opts"
-  /usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" -c "Set :0:BundleOverwriteAction upgrade" "$opts"
+  # VST3 is not always discovered as a bundle by pkgbuild --analyze.
+  # Each payload contains exactly one known plug-in. Never relocate a user copy.
+  /usr/libexec/PlistBuddy -c 'Clear array' -c 'Add :0 dict' \
+    -c "Add :0:RootRelativeBundlePath string $name.$2" \
+    -c 'Add :0:BundleIsRelocatable bool false' \
+    -c 'Add :0:BundleIsVersionChecked bool true' \
+    -c 'Add :0:BundleHasStrictIdentifier bool true' \
+    -c 'Add :0:BundleOverwriteAction string upgrade' "$opts"
+  plutil -lint "$opts"
   pkgbuild --root "$root" --component-plist "$opts" --install-location "/Library/Audio/Plug-Ins/$3" \
     --identifier "com.qingaudio.db5035.$1" --version "$version" "$work/$1.pkg"
 }
