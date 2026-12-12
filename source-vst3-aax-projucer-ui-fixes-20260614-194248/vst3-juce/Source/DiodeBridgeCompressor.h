@@ -70,8 +70,7 @@ public:
         std::fill (channelAttackDipSlowLevel.begin(), channelAttackDipSlowLevel.end(), 0.0f);
         std::fill (channelAttackDipSample.begin(), channelAttackDipSample.end(), -1);
         std::fill (channelAttackDipArmed.begin(), channelAttackDipArmed.end(), 1);
-        std::fill (sidechainState.begin(), sidechainState.end(), 0.0f);
-        std::fill (lastSidechain.begin(), lastSidechain.end(), 0.0f);
+        resetDetectorFilter();
         std::fill (outputBandwidthState.begin(), outputBandwidthState.end(), 0.0f);
         std::fill (matchOutputBandwidthState.begin(), matchOutputBandwidthState.end(), 0.0f);
     }
@@ -83,12 +82,16 @@ public:
 
     void setParameters (const DiodeBridgeCompressorParameters& newParameters)
     {
+        // Don't carry the previous source's HPF tail into the new key.
+        if (newParameters.externalSidechain != parameters.externalSidechain)
+            resetDetectorFilter();
         parameters = newParameters;
     }
 
     void process (juce::AudioBuffer<float>& buffer,
                   const juce::AudioBuffer<float>* externalSidechain = nullptr,
-                  juce::AudioBuffer<float>* wetBeforeMakeup = nullptr)
+                  juce::AudioBuffer<float>* wetBeforeMakeup = nullptr,
+                  juce::AudioBuffer<float>* filteredKey = nullptr)
     {
         const auto numChannels = buffer.getNumChannels();
         const auto numSamples = buffer.getNumSamples();
@@ -142,12 +145,14 @@ public:
             std::fill (channelAttackDipSlowLevel.begin(), channelAttackDipSlowLevel.end(), 0.0f);
             std::fill (channelAttackDipSample.begin(), channelAttackDipSample.end(), -1);
             std::fill (channelAttackDipArmed.begin(), channelAttackDipArmed.end(), 1);
-            std::fill (sidechainState.begin(), sidechainState.end(), 0.0f);
-            std::fill (lastSidechain.begin(), lastSidechain.end(), 0.0f);
+            resetDetectorFilter();
             std::fill (outputBandwidthState.begin(), outputBandwidthState.end(), 0.0f);
             std::fill (matchOutputBandwidthState.begin(), matchOutputBandwidthState.end(), 0.0f);
             return;
         }
+
+        if (parameters.externalSidechain && (! externalSidechain || externalSidechain->getNumChannels() == 0))
+            resetDetectorFilter();
 
         const auto ratio = getRatio();
         const auto timing = resolveTiming (ratio);
@@ -168,10 +173,10 @@ public:
 
         if (parameters.linkStereo || numChannels == 1)
             processLinked (buffer, externalSidechain, timing, hpfCoeff, outputGain, timingOutputGain,
-                           wet, dry, wetBeforeMakeup);
+                           wet, dry, wetBeforeMakeup, filteredKey);
         else
             processDualMono (buffer, externalSidechain, timing, hpfCoeff, outputGain, timingOutputGain,
-                             wet, dry, wetBeforeMakeup);
+                             wet, dry, wetBeforeMakeup, filteredKey);
 
         meters.inputDb = linearToDb (inputPeak);
         meters.outputDb = linearToDb (outputPeak);
@@ -1315,23 +1320,26 @@ private:
         return timing;
     }
 
+    void resetDetectorFilter() noexcept
+    {
+        std::fill (sidechainState.begin(), sidechainState.end(), 0.0f);
+        std::fill (lastSidechain.begin(), lastSidechain.end(), 0.0f);
+    }
+
     float getDetectorSample (int channel,
                              int sampleIndex,
                              const juce::AudioBuffer<float>& audioBuffer,
                              const juce::AudioBuffer<float>* externalSidechain,
                              float hpfCoeff)
     {
-        const auto& detectorBuffer = (parameters.externalSidechain && externalSidechain != nullptr && externalSidechain->getNumSamples() > sampleIndex)
-                                   ? *externalSidechain
-                                   : audioBuffer;
-
-        const auto detectorChannels = detectorBuffer.getNumChannels();
-
-        if (detectorChannels == 0)
+        // Only INNER may read the programme. An unconnected EX key is silence,
+        // both for SC LISTEN and for the gain computer.
+        const auto* detectorBuffer = parameters.externalSidechain ? externalSidechain : &audioBuffer;
+        if (! detectorBuffer || detectorBuffer->getNumChannels() == 0 || sampleIndex >= detectorBuffer->getNumSamples())
             return 0.0f;
 
-        const auto mappedChannel = juce::jlimit (0, detectorChannels - 1, channel);
-        const auto detectorSample = detectorBuffer.getSample (mappedChannel, sampleIndex);
+        const auto mappedChannel = juce::jlimit (0, detectorBuffer->getNumChannels() - 1, channel);
+        const auto detectorSample = detectorBuffer->getSample (mappedChannel, sampleIndex);
 
         const auto stateIndex = (size_t) mappedChannel;
         const auto highPassed = detectorSample - lastSidechain[stateIndex] + hpfCoeff * sidechainState[stateIndex];
@@ -1727,7 +1735,8 @@ private:
                         float timingOutputGain,
                         float wet,
                         float dry,
-                        juce::AudioBuffer<float>* wetBeforeMakeup)
+                        juce::AudioBuffer<float>* wetBeforeMakeup,
+                        juce::AudioBuffer<float>* filteredKey)
     {
         const auto numChannels = buffer.getNumChannels();
         const auto ratio = getRatio();
@@ -1738,7 +1747,12 @@ private:
             auto detector = 0.0f;
 
             for (int channel = 0; channel < numChannels; ++channel)
-                detector = juce::jmax (detector, std::abs (getDetectorSample (channel, sampleIndex, buffer, externalSidechain, hpfCoeff)));
+            {
+                // Tap the signed post-HPF signal, before rectification and stereo linking.
+                const auto key = getDetectorSample (channel, sampleIndex, buffer, externalSidechain, hpfCoeff);
+                if (filteredKey) filteredKey->setSample (channel, sampleIndex, key);
+                detector = juce::jmax (detector, std::abs (key));
+            }
 
             const auto previousEnvelope = linkedEnvelope;
             linkedEnvelope = tickEnvelope (linkedEnvelope, detector, timing, heldGainReductionDb, ratio);
@@ -1784,7 +1798,8 @@ private:
                           float timingOutputGain,
                           float wet,
                           float dry,
-                          juce::AudioBuffer<float>* wetBeforeMakeup)
+                          juce::AudioBuffer<float>* wetBeforeMakeup,
+                          juce::AudioBuffer<float>* filteredKey)
     {
         const auto numChannels = buffer.getNumChannels();
         const auto ratio = getRatio();
@@ -1796,7 +1811,9 @@ private:
 
             for (int channel = 0; channel < numChannels; ++channel)
             {
-                const auto detector = std::abs (getDetectorSample (channel, sampleIndex, buffer, externalSidechain, hpfCoeff));
+                const auto key = getDetectorSample (channel, sampleIndex, buffer, externalSidechain, hpfCoeff);
+                if (filteredKey) filteredKey->setSample (channel, sampleIndex, key);
+                const auto detector = std::abs (key);
                 auto& envelope = channelEnvelopes[(size_t) channel];
                 const auto previousEnvelope = envelope;
                 envelope = tickEnvelope (envelope, detector, timing, heldGainReductionDb, ratio);

@@ -178,6 +178,8 @@ void DB5035AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
 
 void DB5035AudioProcessor::releaseResources()
 {
+    resetListen();
+    multiKey.reset();
     compressor.reset();
     if (mainOversampler != nullptr)
         mainOversampler->reset();
@@ -277,20 +279,31 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
         compressor.setParameters (currentParameters);
     }
 
+    const bool multi = currentParameters.externalSidechain && multiKey.count() != 0;
+    const int latency = bypassDelaySamples + (multi ? preparedBlockSize : 0);
+    if (latency != getLatencySamples()) setLatencySamples (latency);
+    multiKey.plan (multi ? latency : 0, isNonRealtime());
+    int64_t keyPosition = INT64_MIN;
     bool transportPlaying = false;
     int64_t transportSample = -1;
     if (loudnessMeasurementEnabled)
     {
         if (matchNeedsPrepare)
             prepareMatchMeasurement();
-
+    }
+    if (loudnessMeasurementEnabled || multi)
+    {
         if (auto* hostPlayHead = getPlayHead())
         {
             if (auto position = hostPlayHead->getPosition())
             {
-                transportPlaying = position->getIsPlaying();
+                transportPlaying = loudnessMeasurementEnabled && position->getIsPlaying();
                 if (auto samplePosition = position->getTimeInSamples())
-                    transportSample = *samplePosition;
+                {
+                    if (loudnessMeasurementEnabled) transportSample = *samplePosition;
+                    if (multi && (position->getIsPlaying() || position->getIsRecording() || isNonRealtime()))
+                        keyPosition = *samplePosition;
+                }
             }
         }
     }
@@ -304,6 +317,9 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     }
 
     const auto hostBypassed = forceHostBypass || readHostBypass();
+    // A transient audition is never part of a bypassed signal or an offline bounce.
+    if (hostBypassed || isNonRealtime() || ! currentParameters.compIn)
+        resetListen();
     const auto bypassInputDb = hostBypassed ? measurePeakDb (mainBuffer) : -80.0f;
     const auto matchEligible = loudnessMeasurementEnabled && ! hostBypassed && currentParameters.compIn;
 
@@ -330,6 +346,7 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     // bypasses the plug-in, render that delayed dry signal instead. This keeps
     // the bypassed path at exactly the latency reported to the DAW and avoids
     // the timing jump/comb filtering that otherwise occurs in parallel chains.
+    sidechain = multiKey.process (mainBuffer, sidechain, multi, keyPosition, juce::roundToInt (preparedSampleRate));
     processLatencyMatchedDry (mainBuffer, hostBypassed);
 
     if (hostBypassed)
@@ -350,6 +367,17 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     compressor.setParameters (currentParameters);
 
     const auto* activeSidechain = currentParameters.externalSidechain ? sidechain : nullptr;
+    const bool listenRequested = isSidechainListening() && currentParameters.compIn && ! isNonRealtime();
+    if (listenRequested && currentParameters.externalSidechain && activeSidechain == nullptr)
+    {
+        // Never audition even a short burst of programme or a buffered old key
+        // while the EX input is disconnected.
+        listenDelay.clear();
+        listenMix.setCurrentAndTargetValue (1.f);
+    }
+    else
+        listenMix.setTargetValue (listenRequested ? 1.f : 0.f);
+    auto* filteredKey = (listenMix.isSmoothing() || listenMix.getCurrentValue() > 0.f) ? &detectorTap : nullptr;
     if (getOversamplingFactor() <= 1)
     {
         if (measureMatch)
@@ -358,16 +386,19 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
             matchWetBuffer.setSize (mainBuffer.getNumChannels(), mainBuffer.getNumSamples(), false, false, true);
         }
 
-        compressor.process (mainBuffer, activeSidechain, measureMatch ? &matchWetBuffer : nullptr);
+        compressor.process (mainBuffer, activeSidechain, measureMatch ? &matchWetBuffer : nullptr, filteredKey);
 
         if (measureMatch)
             processMatchBuffers (matchDryBuffer, matchWetBuffer);
     }
     else
-        processOversampledBlock (mainBuffer, activeSidechain, measureMatch);
+        processOversampledBlock (mainBuffer, activeSidechain, measureMatch, filteredKey);
 
     if (measureMatch)
         updateMatchResult();
+
+    if (filteredKey && mainBuffer.getNumSamples() > 0)
+        renderListen (mainBuffer, currentParameters.externalSidechain);
 
     const auto meters = compressor.getMeters();
     inputMeterDb.store (meters.inputDb, std::memory_order_relaxed);
@@ -478,6 +509,7 @@ void DB5035AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     auto stateTree = parameters.copyState();
     stateTree.appendChild (createCompareStateTree(), nullptr);
     stateTree.setProperty ("uiStyle", uiStyle, nullptr);
+    stateTree.setProperty ("multiKey", multiKey.mix().encode(), nullptr);
 
     if (auto state = stateTree.createXml())
         copyXmlToBinary (*state, destData);
@@ -485,6 +517,7 @@ void DB5035AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 
 void DB5035AudioProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
+    setSidechainListen (false);
     if (auto state = getXmlFromBinary (data, sizeInBytes))
         if (state->hasTagName (parameters.state.getType()))
         {
@@ -506,6 +539,8 @@ void DB5035AudioProcessor::setStateInformation (const void* data, int sizeInByte
             if (compareState.isValid())
                 stateTree.removeChild (compareState, nullptr);
 
+            multiKey.setMix (db5035::KeyMix::decode (stateTree.getProperty ("multiKey").toString()));
+            stateTree.removeProperty ("multiKey", nullptr);
             parameters.replaceState (stateTree);
             // Loading a different project/preset must discard the old audio's
             // measurement even if the switch's numeric value did not change.
@@ -679,11 +714,13 @@ DB5035AudioProcessor::CompareSnapshot DB5035AudioProcessor::captureCompareSnapsh
         if (auto* parameter = parameters.getParameter (compareParameterIds[index]))
             snapshot[index] = parameter->getValue();
 
+    snapshot.keys = multiKey.mix().encode();
     return snapshot;
 }
 
 void DB5035AudioProcessor::applyCompareSnapshot (const CompareSnapshot& snapshot)
 {
+    multiKey.setMix (db5035::KeyMix::decode (snapshot.keys), &undoManager);
     for (size_t index = 0; index < compareParameterIds.size(); ++index)
     {
         if (auto* parameter = parameters.getParameter (compareParameterIds[index]))
@@ -721,6 +758,7 @@ juce::ValueTree DB5035AudioProcessor::createCompareStateTree() const
     auto saveSlot = [] (const char* name, const CompareSnapshot& snapshot)
     {
         juce::ValueTree slot { name };
+        slot.setProperty ("multiKey", snapshot.keys, nullptr);
 
         for (size_t index = 0; index < snapshot.size(); ++index)
             slot.setProperty (juce::String ((int) index), snapshot[index], nullptr);
@@ -743,6 +781,7 @@ void DB5035AudioProcessor::restoreCompareStateTree (const juce::ValueTree& state
         if (! slot.isValid())
             return;
 
+        snapshot.keys = slot.getProperty ("multiKey").toString();
         for (size_t index = 0; index < snapshot.size(); ++index)
             snapshot[index] = (float) slot.getProperty (juce::String ((int) index), snapshot[index]);
     };
@@ -884,14 +923,28 @@ void DB5035AudioProcessor::prepareOversampling (int oversamplingIndex,
             true);
 
         mainOversampler->initProcessing ((size_t) preparedBlockSize);
-        setLatencySamples ((int) std::round (mainOversampler->getLatencyInSamples()));
-    }
-    else
-    {
-        setLatencySamples (0);
+        oversampledSidechainBuffer.setSize (2, preparedBlockSize * getOversamplingFactor(), false, false, true);
     }
 
-    compressor.prepare (preparedSampleRate * (double) getOversamplingFactor(), preparedMainChannels);
+    bypassDelaySamples = mainOversampler ? juce::roundToInt (mainOversampler->getLatencyInSamples()) : 0;
+    detectorTap.setSize (preparedMainChannels, preparedBlockSize * getOversamplingFactor());
+    listenOutput.setSize (preparedMainChannels, preparedBlockSize);
+    listenDelay.setSize (preparedMainChannels, juce::jmax (1, bypassDelaySamples));
+    listenOversampler.reset();
+    if (mainOversampler)
+    {
+        listenOversampler = std::make_unique<juce::dsp::Oversampling<float>> (
+            (size_t) preparedMainChannels, (size_t) activeOversamplingIndex,
+            juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
+        listenOversampler->initProcessing ((size_t) preparedBlockSize);
+    }
+    listenMix.reset (preparedSampleRate, 0.005);
+    listenMix.setCurrentAndTargetValue (0.f);
+    multiKey.prepare (preparedBlockSize);
+    const auto multi = readParameters().externalSidechain && multiKey.count() != 0;
+    setLatencySamples (bypassDelaySamples + (multi ? preparedBlockSize : 0));
+    multiKey.plan (multi ? getLatencySamples() : 0, isNonRealtime());
+    compressor.prepare (preparedSampleRate * (double) getOversamplingFactor(), juce::jmax (2, preparedMainChannels));
     // Measurement setup is also optional: a buffer-size/rate/oversampling
     // reconfiguration while OFF must not initialise LUFS filters or history.
     matchNeedsPrepare = true;
@@ -907,7 +960,7 @@ void DB5035AudioProcessor::prepareOversampling (int oversamplingIndex,
 
 void DB5035AudioProcessor::prepareLatencyMatchedBypass (int maximumChannels, int maximumBlockSize)
 {
-    bypassDelaySamples = juce::jmax (0, getLatencySamples());
+    // Multi has already delayed the main signal; bypass owes only the OS delay.
     const auto capacity = juce::jmax (1, bypassDelaySamples + juce::jmax (1, maximumBlockSize) + 1);
     bypassDelayBuffer.setSize (juce::jmax (1, maximumChannels), capacity, false, false, true);
     bypassDelayBuffer.clear();
@@ -962,13 +1015,59 @@ void DB5035AudioProcessor::processMatchBuffers (const juce::AudioBuffer<float>& 
     }
 }
 
+void DB5035AudioProcessor::resetListen() noexcept
+{
+    setSidechainListen (false);
+    listenMix.setCurrentAndTargetValue (0.f);
+}
+
+void DB5035AudioProcessor::renderListen (juce::AudioBuffer<float>& main, bool external)
+{
+    const int frames = main.getNumSamples();
+    const int channels = main.getNumChannels();
+    const int factor = getOversamplingFactor();
+    if (listenMix.getCurrentValue() == 0.f || wasExternalListen != external)
+    {
+        listenDelay.clear();
+        listenCursor = 0;
+        if (listenOversampler) listenOversampler->reset();
+    }
+    wasExternalListen = external;
+
+    // The internal detector follows the upsampled main input. Use a separate
+    // down-filter so auditioning cannot change the main filter's history.
+    const bool downsample = ! external && listenOversampler != nullptr;
+    if (downsample)
+    {
+        auto output = juce::dsp::AudioBlock<float> (listenOutput).getSubBlock (0, (size_t) frames);
+        output.clear();
+        auto up = listenOversampler->processSamplesUp (output);
+        up.copyFrom (juce::dsp::AudioBlock<float> (detectorTap).getSubBlock (0, up.getNumSamples()));
+        listenOversampler->processSamplesDown (output);
+    }
+    for (int i = 0; i < frames; ++i)
+    {
+        const float amount = listenMix.getNextValue();
+        for (int c = 0; c < channels; ++c)
+        {
+            // External keys are held (not filtered up) by stretchDetectorWithoutFiltering.
+            // Take the first sample of each hold and match the reported OS delay once.
+            float key = downsample ? listenOutput.getSample (c, i) : detectorTap.getSample (c, i * factor);
+            if (external && bypassDelaySamples > 0)
+                std::swap (key, listenDelay.getWritePointer (c)[listenCursor]);
+            main.setSample (c, i, (1.f - amount) * main.getSample (c, i) + amount * key);
+        }
+        if (++listenCursor >= listenDelay.getNumSamples()) listenCursor = 0;
+    }
+}
+
 void DB5035AudioProcessor::processOversampledBlock (juce::AudioBuffer<float>& mainBuffer,
                                                     const juce::AudioBuffer<float>* sidechain,
-                                                    bool measureMatch)
+                                                    bool measureMatch, juce::AudioBuffer<float>* filteredKey)
 {
     if (mainOversampler == nullptr)
     {
-        compressor.process (mainBuffer, sidechain);
+        compressor.process (mainBuffer, sidechain, nullptr, filteredKey);
         if (measureMatch)
             resetMatchAccumulator();
         return;
@@ -979,7 +1078,7 @@ void DB5035AudioProcessor::processOversampledBlock (juce::AudioBuffer<float>& ma
 
     if (upsampledMainBlock.getNumSamples() == 0)
     {
-        compressor.process (mainBuffer, sidechain);
+        compressor.process (mainBuffer, sidechain, nullptr, filteredKey);
         if (measureMatch)
             resetMatchAccumulator();
         return;
@@ -1004,7 +1103,7 @@ void DB5035AudioProcessor::processOversampledBlock (juce::AudioBuffer<float>& ma
     }
 
     compressor.process (oversampledMainBuffer, oversampledSidechain,
-                        measureMatch ? &oversampledMatchWetBuffer : nullptr);
+                        measureMatch ? &oversampledMatchWetBuffer : nullptr, filteredKey);
     if (measureMatch)
         processMatchBuffers (oversampledMatchDryBuffer, oversampledMatchWetBuffer);
 

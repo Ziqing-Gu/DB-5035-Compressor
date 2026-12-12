@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(DB5035Compressor VERSION 1.2.2)
+project(DB5035Compressor VERSION 1.2.8)
 
 option(DB5035_FETCH_JUCE "Download JUCE with CMake FetchContent" ON)
 option(DB5035_ENABLE_VINTAGE_UI "Build the optional hardware-inspired UI and its resources" ON)
@@ -66,6 +66,10 @@ target_sources(DB5035Compressor
     PRIVATE
         Source/BS1770LoudnessMatch.h
         Source/DiodeBridgeCompressor.h
+        Source/MultiKey.cpp
+        Source/MultiKey.h
+        Source/KeyPanel.h
+        Source/QQChainScopeMultiSidechainApiV1.h
         Source/PluginEditor.cpp
         Source/PluginEditor.h
         Source/PluginProcessor.cpp

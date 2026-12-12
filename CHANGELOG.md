@@ -1,5 +1,39 @@
 # Changelog / 版本记录
 
+## 2026-12-13 · v1.2.2 → v1.2.8
+
+1.2.3–1.2.7 为中间开发版本，未单独公开发布。 / 1.2.3–1.2.7 were intermediate development builds, not separate public releases.
+
+### 1.2.8 · 2026-12-13 · Stable
+
+- 两套皮肤的 HELP 新增底鼓触发贝斯的 EX 侧链示例，解释选源、监听和空输入；去掉加群信息，保留禁商用提示。小窗口可滚动。未改动 1.2.7 的音频处理。Windows 通过 726 项运行检查及 Steinberg 扫描。此次改用分平台安装器，Mac 可单选 VST3、AU 或两者。
+- Both skins now explain EX routing, auditioning and missing keys with a kick/bass example in HELP. It scrolls in small windows and keeps the non-commercial notice without the group invitation. Audio processing is unchanged from 1.2.7. Windows passed 726 runtime checks and the Steinberg scan. Separate platform installers replace manual copying; Mac users can select VST3, AU or both.
+
+### 1.2.7 · 2026-12-13 · Windows 本地验证 / Local Windows build
+
+- 修复 EX 没有外部输入时误用主轨触发的问题，切换信号源时清除高通残留。此时 SC LISTEN 静音，关闭监听仍有主轨输出。旧工程如需自身触发，请选 INNER。708 项检查通过。
+- Fixed EX falling back to the main input when no external signal is present. Changing sources clears the high-pass history. Unfed EX is silent in SC LISTEN; normal output remains audible. Select INNER for self-triggering in older sessions. 708 checks passed.
+
+### 1.2.6 · 2026-12-13 · Windows 本地验证 / Local Windows build
+
+- 顶栏 INNER / EX 与 EXT S/C 或 S/C INSERT 同步，切换不丢路由和电平。SC 数字只代表已选发送端数量。保留宿主参数与自动化；644 项检查通过。
+- INNER / EX mirrors EXT S/C or S/C INSERT without dropping routing or levels. The SC count indicates selected senders only. Existing host parameters and automation are preserved. 644 checks passed.
+
+### 1.2.5 · 2026-12-13 · Windows 本地验证 / Local Windows build
+
+- 选源按钮改名 SC。SC LISTEN 临时监听混合、调节电平和 S/C HPF 后的检测信号；关闭编辑器、旁通或离线渲染时退出。监听不改变压缩量或 Match。602 项检查通过。
+- Renamed the selector SC. SC LISTEN temporarily auditions the detector after mixing, level adjustment and S/C HPF, exiting on editor close, bypass or offline render. Auditioning does not alter gain reduction or Match. 602 checks passed.
+
+### 1.2.4 · 2026-12-13 · Windows 本地验证 / Local Windows build
+
+- 侧链电平上下拖动，Shift 十倍微调，Alt / Option 单击归零，双击输入（包括 -inf）。取消选择或 DAW only 保留预调电平；可混入宿主侧链。兼容 1.2.3 路由，170 项检查通过。
+- Drag levels vertically, hold Shift for 10× finer steps, Alt/Option-click for 0 dB or double-click to type (including -inf). Unchecking or choosing DAW only retains levels. The DAW key can be mixed in. Reads 1.2.3 routing. 170 checks passed.
+
+### 1.2.3 · 2026-12-13 · Windows 本地验证 / Local Windows build
+
+- 两套皮肤支持同一进程内插件护士 A Send、B Return 和 C Mixboard 的 Multi 发送作为外部侧链，而非响度源。路由随工程、A/B 和撤销恢复。150 项检查通过。使用 EX 加已选 Multi 时增加一个宿主预备块延迟；首次连接可能需要预卷。插件护士 1.8.39 在某些宿主延迟补偿顺序下可能缺块，建议改用宿主侧链。此限制仍适用于 1.2.8。
+- Both skins accept in-process Multi sends from QQ ChainScope A Send, B Return and C Mixboard as external keys, not loudness inputs. Sessions, A/B and undo recall routing. 150 checks passed. EX with Multi selected adds one prepared host block of latency. Allow pre-roll on first connection. Some plug-in delay compensation schedules can cause missing blocks with ChainScope 1.8.39; use a native DAW sidechain instead. This limitation remains in 1.2.8.
+
 ## 2026-11-17 发布区间 / Publication range
 
 Last remote / 上次远端: 1.2.0 (main 0b324f861e2399af45c54f5b7c6c39011b63fcf1, Release v1.2.0).

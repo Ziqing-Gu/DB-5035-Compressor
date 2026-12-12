@@ -13,10 +13,10 @@ def require(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
-require("project(DB5035Compressor VERSION 1.2.2)" in CMAKE,
-        "CMake product version is not 1.2.2")
-require('version="1.2.2"' in JUCER,
-        "Projucer product version is not 1.2.2")
+require("project(DB5035Compressor VERSION 1.2.8)" in CMAKE,
+        "CMake product version is not 1.2.8")
+require('version="1.2.8"' in JUCER,
+        "Projucer product version is not 1.2.8")
 
 host_bypass = PROCESSOR.index("ParamID::hostBypass, 1")
 measurement = PROCESSOR.index("ParamID::loudnessMeasurement, 2")
@@ -33,8 +33,9 @@ require("loudnessMeasurementEnabled && ! hostBypassed && currentParameters.compI
 enabled_start = PROCESSOR.index("if (loudnessMeasurementEnabled)\n    {")
 enabled_end = PROCESSOR.index("    auto transportDiscontinuity", enabled_start)
 enabled_block = PROCESSOR[enabled_start:enabled_end]
-require("if (auto* hostPlayHead = getPlayHead())" in enabled_block,
-        "Host playhead polling must be bypassed while measurement is OFF")
+require("if (loudnessMeasurementEnabled || multi)" in enabled_block
+        and "transportPlaying = loudnessMeasurementEnabled &&" in enabled_block,
+        "Only Multi may require a transport clock with measurement OFF")
 require("if (matchNeedsPrepare)" in enabled_block and "prepareMatchMeasurement();" in enabled_block,
         "Deferred measurement preparation must be gated by ON")
 require("resetForMeasurementStateChange = loudnessMeasurementEnabled\n                                             && matchResetRequested.exchange" in PROCESSOR,
@@ -57,4 +58,4 @@ require('juce::String ("Version ") + JucePlugin_VersionString' in EDITOR,
 require("完全停止响度滤波" in EDITOR and "重新打开会从零开始一次新测量" in EDITOR,
         "Help must document the OFF bypass and fresh ON measurement behavior")
 
-print("PASS: DB-5035 1.2.2 loudness measurement toggle contract")
+print("PASS: DB-5035 1.2.8 loudness measurement toggle contract")

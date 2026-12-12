@@ -5,6 +5,7 @@
 #include <memory>
 #include "BS1770LoudnessMatch.h"
 #include "DiodeBridgeCompressor.h"
+#include "MultiKey.h"
 
 class DB5035AudioProcessor final : public juce::AudioProcessor,
                                    private juce::AudioProcessorValueTreeState::Listener
@@ -61,13 +62,19 @@ public:
     float getMatchGainDb() const noexcept { return matchGainDb.load (std::memory_order_relaxed); }
     bool isLoudnessMeasurementEnabled() const noexcept;
     bool applyLoudnessMatch();
+    db5035::MultiKey& sidechainKeys() { return multiKey; }
+    void setSidechainListen (bool on) noexcept { listen.store (on, std::memory_order_relaxed); }
+    bool isSidechainListening() const noexcept { return listen.load (std::memory_order_relaxed); }
 
     static APVTS::ParameterLayout createParameterLayout();
 
 private:
     friend struct DB5035ProcessorTestAccess;
     static constexpr size_t compareParameterCount = 10;
-    using CompareSnapshot = std::array<float, compareParameterCount>;
+    struct CompareSnapshot : std::array<float, compareParameterCount>
+    {
+        juce::String keys;
+    };
 
     DiodeBridgeCompressorParameters readParameters() const;
     int readOversamplingIndex() const;
@@ -75,7 +82,9 @@ private:
     void prepareOversampling (int oversamplingIndex, int samplesPerBlock, int mainChannels, int sidechainChannels);
     void processOversampledBlock (juce::AudioBuffer<float>& mainBuffer,
                                   const juce::AudioBuffer<float>* sidechain,
-                                  bool measureMatch);
+                                  bool measureMatch, juce::AudioBuffer<float>* filteredKey);
+    void renderListen (juce::AudioBuffer<float>& main, bool external);
+    void resetListen() noexcept;
     void processBlockInternal (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages, bool forceHostBypass);
     void processMatchBuffers (const juce::AudioBuffer<float>& dry, const juce::AudioBuffer<float>& wet) noexcept;
     void resetMatchAccumulator() noexcept;
@@ -94,6 +103,7 @@ private:
     void restoreCompareStateTree (const juce::ValueTree& state);
     void parameterChanged (const juce::String& parameterID, float newValue) override;
 
+    db5035::MultiKey multiKey;
     juce::UndoManager undoManager;
     APVTS parameters;
     std::unique_ptr<juce::PropertiesFile> uiPreferences;
@@ -105,6 +115,12 @@ private:
     std::unique_ptr<juce::dsp::Oversampling<float>> mainOversampler;
     juce::AudioBuffer<float> oversampledMainBuffer;
     juce::AudioBuffer<float> oversampledSidechainBuffer;
+    std::atomic<bool> listen { false };
+    juce::SmoothedValue<float> listenMix;
+    juce::AudioBuffer<float> detectorTap, listenDelay, listenOutput;
+    std::unique_ptr<juce::dsp::Oversampling<float>> listenOversampler;
+    int listenCursor = 0;
+    bool wasExternalListen = false;
     juce::AudioBuffer<float> matchDryBuffer;
     juce::AudioBuffer<float> matchWetBuffer;
     juce::AudioBuffer<float> oversampledMatchDryBuffer;

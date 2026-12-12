@@ -1,4 +1,4 @@
-# 构建 / Building DB-5035 Qing Compressor 1.2.2
+# 构建 / Building DB-5035 Qing Compressor 1.2.8
 
 ## 源码与依赖 / Source and dependencies
 
@@ -15,7 +15,7 @@ cmake --build build-win --config Release --target DB5035Compressor_VST3 DB5035Ma
 ctest --test-dir build-win -C Release --output-on-failure
 ```
 
-Windows 1.2.2 was already built and verified locally. Release packaging reuses that output;
+Windows 1.2.8 was already built and verified locally. Release packaging reuses that output;
 the Windows workflow is manual-only and is not run again just for cross-platform delivery.
 中文：Windows 发布复用已经通过 Plan A 的本地正式成品，默认不重复触发 Windows Actions。
 
@@ -42,12 +42,12 @@ checked; this is not a claim of real Intel Logic testing or Apple notarization.
 ## Source identity / 同源
 
 The public source files, tests, resources, project metadata and vendored dependency
-match the Windows 1.2.2 source. The CMake relocations are the sibling path to
+match the Windows 1.2.8 source. The CMake relocations are the sibling path to
 clap-juce-extensions and lowercase tests directory, preserving the public layout.
 No compressor DSP, loudness algorithm or resource was changed for release.
 
-Windows ZIP SHA-256:
-`fcb23b70b3bb03c895b301663931b42299687cb2a4f022f5fb01ddb0372dcc2e`.
+Windows x64 VST3 module SHA-256:
+`478e8e73eeb9e7b746064d183443600d8709172b5ec93b8d04a9a1dad099f50b`.
 
 The formal source snapshot is a completed frozen historical record; subsequent
 publishing never uses it as a mutable workspace or verification source.
@@ -58,3 +58,23 @@ the component. The 1.2.2 user-directory installation passed native auval after t
 refresh; no system-folder fallback was needed. The workflow supports source_ref and
 platform selection to recover only missing builds, and retains signed artifacts
 if validation fails for diagnosis. Never publish an artifact merely because it exists.
+
+## Installers / 安装器
+
+From the repository root, point Inno Setup 6 at the **parent** of the verified
+Windows VST3 bundle and an output folder. Only the module and its manifest are included.
+在仓库根目录执行以下命令。输入路径是已验证 VST3 包的上一级目录。默认不触发 Windows CI。
+
+```powershell
+ISCC.exe "/DPayloadRoot=$payload" "/DOutputRoot=$output" packaging/windows/DB5035.iss
+```
+
+On macOS, dispatch the manual workflow with all targets. Its fourth job verifies
+the source commit and hashes, combines the native VST3 slices with lipo, signs the
+result ad hoc, and uses pkgbuild and productbuild for independent AU and VST3
+choices. The test script is strictly for disposable hosted runners. The installer
+is unsigned and not notarized. No change to the Windows-verified processor is needed.
+
+Mac 手动工作流选择 all。第四个任务校验前三个产物、合并两种 VST3 架构、重新临时签名，
+使用系统工具生成一个带独立组件选项的 PKG。安装测试脚本仅用于一次性云端机器。
+安装器未签名、未公证。Windows 与 Mac 使用相同的处理器源码。

@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "KeyPanel.h"
 
 #ifndef DB5035_ENABLE_VINTAGE_UI
  #define DB5035_ENABLE_VINTAGE_UI 1
@@ -10,6 +11,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 
 namespace
 {
@@ -204,6 +206,21 @@ namespace
         return juce::String::fromUTF8 (source);
     }
 
+    constexpr const char* sidechainHelp[] =
+    {
+        u8"点击顶栏的 INNER / EX 切换触发信号。INNER 用本轨声音触发压缩，EX 用外部信号控制本轨的压缩量。",
+        u8"例如，想让贝斯给底鼓让位，可在贝斯轨插入本插件，在宿主中启用侧链，将底鼓发送到本插件的侧链输入，再切到 EX。",
+        u8"点击 SC 可选择插件护士 A、B、C 的 Multi 发送。勾选一路即自动切到 EX，上下拖动各路的 dB 数值可调节电平。",
+        u8"勾选 Mix DAW sidechain 可同时混入宿主侧链。点击 DAW only 可取消所有 Multi 发送选择，保留各路电平设置。",
+        u8"SC 后的数字表示已选的 Multi 路数。切回 INNER 会保留选择和电平，切到 EX 即可继续使用。",
+        u8"点击 SC LISTEN 可听到混合并经过 S/C HPF 高通后的触发信号。再次点击即可听回本轨。",
+        u8"EX 没有收到信号时，SC LISTEN 处于静音。关闭监听后仍能听到本轨，本轨信号不会自行触发压缩。"
+    };
+
+    constexpr int sidechainLineHeight = 19;
+    constexpr int helpContentHeight = 668 + 12 + 18
+                                    + static_cast<int> (std::size (sidechainHelp)) * sidechainLineHeight + 12;
+
     void drawHelpLine (juce::Graphics& g,
                        juce::Rectangle<int>& area,
                        const juce::String& lineText,
@@ -308,7 +325,7 @@ DB5035AudioProcessorEditor::HelpOverlay::HelpOverlay()
             onClose();
     };
 
-    helpContent.setSize (900, 720);
+    helpContent.setSize (900, helpContentHeight);
     helpViewport.setViewedComponent (&helpContent, false);
     helpViewport.setScrollBarsShown (true, false);
     helpViewport.setOpaque (false);
@@ -358,7 +375,7 @@ void DB5035AudioProcessorEditor::HelpOverlay::HelpContent::paint (juce::Graphics
 {
     auto content = getLocalBounds();
     content.removeFromTop (6);
-    drawHelpLine (g, content, utf8 (u8"禁止商用，加Q群692973169交流"), 14.0f, amber, true, 22);
+    drawHelpLine (g, content, utf8 (u8"禁止商用"), 14.0f, amber, true, 22);
 
     drawHelpLine (g, content, "ABOUT", 12.5f, cream, true, 18);
     drawHelpLine (g, content, utf8 (u8"DB-5035 Qing Compressor 是一个二极管桥压缩风格的动态处理器。"), 12.4f, text, false, 19);
@@ -368,6 +385,11 @@ void DB5035AudioProcessorEditor::HelpOverlay::HelpContent::paint (juce::Graphics
     drawHelpLine (g, content, utf8 (u8"包括音头、释放曲线、阈值自适应，以及轻微的模拟频响滚降。"), 12.4f, text, false, 19);
     drawHelpLine (g, content, utf8 (u8"染色部分基于经典二极管桥谐波特征建模，并经过听感校准。"), 12.4f, text, false, 19);
     drawHelpLine (g, content, utf8 (u8"它在无压缩时保持较高透明度，压缩量越大，谐波质感越明显。"), 12.4f, text, false, 19);
+
+    content.removeFromTop (12);
+    drawHelpLine (g, content, utf8 (u8"EX SIDECHAIN  /  外部侧链"), 12.5f, cream, true, 18);
+    for (const auto* tip : sidechainHelp)
+        drawHelpLine (g, content, utf8 (tip), 12.4f, text, false, sidechainLineHeight);
 
     content.removeFromTop (10);
     drawHelpLine (g, content, "TIMING CHART", 12.5f, cream, true, 18);
@@ -401,7 +423,7 @@ void DB5035AudioProcessorEditor::HelpOverlay::resized()
     auto header = content.removeFromTop (50);
     closeButton.setBounds (header.removeFromRight (88).withSizeKeepingCentre (78, 26));
     helpViewport.setBounds (content.reduced (0, 6));
-    helpContent.setSize (juce::jmax (860, helpViewport.getWidth() - 16), 720);
+    helpContent.setSize (juce::jmax (1, helpViewport.getWidth() - helpViewport.getScrollBarThickness()), helpContentHeight);
 }
 
 DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& processor)
@@ -440,6 +462,7 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
     configureButton (buttons[0], buttonParameterIds[0], "COMP IN");
     buttons[0].button.setColour (juce::TextButton::buttonOnColourId, green);
     configureButton (buttons[1], buttonParameterIds[1], "S/C INSERT");
+    buttons[1].button.setComponentID ("panelSidechain");
     buttons[1].button.setColour (juce::TextButton::buttonOnColourId, green);
     configureButton (buttons[2], buttonParameterIds[2], "FAST");
     buttons[2].button.setColour (juce::TextButton::buttonOnColourId, amber);
@@ -453,6 +476,29 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
     configureCommandButton (oversamplingButton, "OS");
     configureCommandButton (loudnessMeasurementButton, "LUFS ON");
     configureCommandButton (matchButton, "MATCH");
+    configureCommandButton (keyButton, "SC");
+    configureCommandButton (keyModeButton, "INNER");
+    keyModeButton.button.setComponentID ("sidechainMode");
+    keyModeButton.button.setClickingTogglesState (true);
+    keyModeButton.button.setTooltip (utf8 (u8"点击切换侧链：INNER 使用主输入；EX 使用宿主侧链或 SC 中选定的外部源。切换保留各路电平。"));
+    keyModeButton.button.onClick = [this] { updateSidechainButtons(); };
+    // One host parameter drives both the toolbar selector and the hardware switch.
+    keyModeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (
+        audioProcessor.getValueTreeState(), buttonParameterIds[1], keyModeButton.button);
+    configureCommandButton (listenButton, "SC LISTEN");
+    listenButton.button.setClickingTogglesState (true);
+    listenButton.button.setTooltip (utf8 (u8"监听当前侧链经电平混合和 S/C HPF 高通后的信号。再次点击或关闭窗口退出监听。"));
+    listenButton.button.onClick = [this]
+    {
+        audioProcessor.setSidechainListen (listenButton.button.getToggleState());
+    };
+    keyButton.button.setTooltip (utf8 (u8"外部侧链：选择插件护士 A、B、C 的 Multi 发送，也可混入宿主侧链。"));
+    keyButton.button.onClick = [this]
+    {
+        auto mixer = std::make_unique<db5035::KeyPanel> (*this, audioProcessor);
+        keyPopup = &juce::CallOutBox::launchAsynchronously (std::move (mixer), keyButton.button.getScreenBounds(), nullptr);
+        keyPopup->setDismissalMouseClicksAreAlwaysConsumed (true);
+    };
     historyButtons[0].button.onClick = [this] { audioProcessor.getUndoManager().undo(); updateUndoRedoButtons(); };
     historyButtons[1].button.onClick = [this] { audioProcessor.getUndoManager().redo(); updateUndoRedoButtons(); };
     compareButtons[0].button.setButtonText ("A");
@@ -521,6 +567,12 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
     loudnessMeasurementButton.name.setVisible (false);
     matchButton.button.setLookAndFeel (&flatCommandLookAndFeel);
     matchButton.name.setVisible (false);
+    keyButton.button.setLookAndFeel (&flatCommandLookAndFeel);
+    keyButton.name.setVisible (false);
+    keyModeButton.button.setLookAndFeel (&flatCommandLookAndFeel);
+    keyModeButton.name.setVisible (false);
+    listenButton.button.setLookAndFeel (&flatCommandLookAndFeel);
+    listenButton.name.setVisible (false);
 
     static const VUMeter::Mode vuModes[] = { VUMeter::Mode::input, VUMeter::Mode::output, VUMeter::Mode::reduction };
     static const juce::String vuLabels[] = { "IN", "OUT", "REDUCTION" };
@@ -604,11 +656,14 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
     updateCompareButtons();
     updateOversamplingButton();
     updateLoudnessMeasurementButton();
+    updateSidechainButtons();
     updateMatchButton();
 }
 
 DB5035AudioProcessorEditor::~DB5035AudioProcessorEditor()
 {
+    audioProcessor.setSidechainListen (false);
+    if (keyPopup) keyPopup->dismiss();
     for (auto& hb : historyButtons)
         hb.button.setLookAndFeel (nullptr);
     for (auto& cb : compareButtons)
@@ -617,6 +672,9 @@ DB5035AudioProcessorEditor::~DB5035AudioProcessorEditor()
     oversamplingButton.button.setLookAndFeel (nullptr);
     loudnessMeasurementButton.button.setLookAndFeel (nullptr);
     matchButton.button.setLookAndFeel (nullptr);
+    keyButton.button.setLookAndFeel (nullptr);
+    keyModeButton.button.setLookAndFeel (nullptr);
+    listenButton.button.setLookAndFeel (nullptr);
     uiStyleButton.setLookAndFeel (nullptr);
     vuModeButton.setLookAndFeel (nullptr);
     setLookAndFeel (nullptr);
@@ -923,18 +981,22 @@ void DB5035AudioProcessorEditor::layoutCommandStrip()
     // Vintage has no spare panel area. Keep Match in the shared command strip
     // and use a compact result label such as "M +3.24".
     matchButton.button.setBounds (r.withWidth (70));
-    // Keep the new switch, Match and style selector reachable when the editor
-    // is smaller than the command row. The panel's existing resize limits stay.
-    const auto commandScale = juce::jmin (1.0f, (float) getWidth() / 640.0f);
-    uiStyleButton.setBounds (juce::roundToInt (getWidth() / commandScale) - 118,
-                            startY, 115, cmdBtnH);
+    keyButton.button.setBounds (matchButton.button.getRight() + gap, startY, 56, cmdBtnH);
+    keyModeButton.button.setBounds (keyButton.button.getRight() + gap, startY, 62, cmdBtnH);
+    listenButton.button.setBounds (keyModeButton.button.getRight() + gap, startY, 88, cmdBtnH);
+    constexpr int styleWidth = 115;
+    const int stripWidth = listenButton.button.getRight() + gap + styleWidth + startX;
+    const auto commandScale = juce::jmin (1.0f, (float) getWidth() / (float) stripWidth);
+    uiStyleButton.setBounds (juce::roundToInt (getWidth() / commandScale) - styleWidth - startX,
+                             startY, styleWidth, cmdBtnH);
     const auto transform = juce::AffineTransform::scale (commandScale)
         .translated (0.0f, commandStripHeight * (1.0f - commandScale) * 0.5f);
     for (auto* button : { &historyButtons[0].button, &historyButtons[1].button,
                           &compareButtons[0].button, &compareButtons[1].button,
                           &compareButtons[2].button, &helpButton.button,
                           &oversamplingButton.button, &loudnessMeasurementButton.button,
-                          &matchButton.button, &uiStyleButton })
+                          &matchButton.button, &keyButton.button, &keyModeButton.button,
+                          &listenButton.button, &uiStyleButton })
         button->setTransform (transform);
 }
 
@@ -1118,6 +1180,7 @@ void DB5035AudioProcessorEditor::timerCallback()
     updateCompareButtons();
     updateOversamplingButton();
     updateLoudnessMeasurementButton();
+    updateSidechainButtons();
     updateMatchButton();
 }
 
@@ -1413,6 +1476,18 @@ void DB5035AudioProcessorEditor::updateOversamplingButton()
         const auto index = (int) juce::jlimit (0.0f, 3.0f, std::round (value->load (std::memory_order_relaxed)));
         oversamplingButton.button.setButtonText (labels[index]);
     }
+}
+
+void DB5035AudioProcessorEditor::updateSidechainButtons()
+{
+    const int keys = audioProcessor.sidechainKeys().count();
+    const bool ext = keyModeButton.button.getToggleState();
+    keyModeButton.button.setButtonText (ext ? "EX" : "INNER");
+    keyButton.button.setButtonText (keys ? "SC " + juce::String (keys) : "SC");
+    keyButton.button.setToggleState (ext && keys > 0, juce::dontSendNotification);
+    listenButton.button.setToggleState (audioProcessor.isSidechainListening(), juce::dontSendNotification);
+    listenButton.button.setEnabled (audioProcessor.getValueTreeState().getRawParameterValue ("compIn")->load() > 0.5f
+                                    && audioProcessor.getValueTreeState().getRawParameterValue ("hostBypass")->load() < 0.5f);
 }
 
 void DB5035AudioProcessorEditor::updateMatchButton()

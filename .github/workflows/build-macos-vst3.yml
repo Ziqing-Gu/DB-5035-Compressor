@@ -20,9 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.targets == 'au' && '[{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Universal-2-AU"}]' || inputs.targets == 'arm64-and-au' && '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Apple-Silicon-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Universal-2-AU"}]' || inputs.targets == 'intel' && '[{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Intel-x86_64-VST3"}]' || '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Apple-Silicon-VST3"},{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Intel-x86_64-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.2-macOS-Universal-2-AU"}]') }}
+        include: ${{ fromJSON(inputs.targets == 'au' && '[{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Universal-2-AU"}]' || inputs.targets == 'arm64-and-au' && '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Apple-Silicon-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Universal-2-AU"}]' || inputs.targets == 'intel' && '[{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Intel-x86_64-VST3"}]' || '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Apple-Silicon-VST3"},{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Intel-x86_64-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.2.8-macOS-Universal-2-AU"}]') }}
     env:
-      DB_VERSION: 1.2.2
+      DB_VERSION: 1.2.8
       EXPECTED_ARCH: ${{ matrix.arch }}
       PACKAGE: ${{ matrix.package }}
       BUNDLE: build-macos/DB5035Compressor_artefacts/Release/${{ matrix.format }}/DB-5035 Qing Compressor.${{ matrix.extension }}
@@ -123,5 +123,35 @@ jobs:
             auval.txt
             au-components*.txt
             build-macos/Testing/Temporary/LastTest.log
+          if-no-files-found: error
+          retention-days: 14
+  installer:
+    name: Universal installer and component selection tests
+    if: inputs.targets == 'all'
+    needs: build-macos
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: DB-5035-Qing-Compressor-1.2.8-macOS-*
+          path: inputs
+      - name: Combine matching slices and verify the installation matrix
+        env:
+          SOURCE_SHA: ${{ inputs.source_ref || github.sha }}
+          DB_RUNNER: ${{ runner.environment }}
+        run: |
+          set -eo pipefail
+          bash packaging/mac/build.sh
+          bash packaging/mac/check.sh
+          shasum -a 256 *.pkg | tee installer.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DB-5035-1.2.8-mac-installer
+          path: |
+            DB-5035-Qing-Compressor-1.2.8-macOS.pkg
+            installer.sha256
+            choices.plist
+            install-*.log
           if-no-files-found: error
           retention-days: 14

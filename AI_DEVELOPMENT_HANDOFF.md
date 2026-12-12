@@ -1,5 +1,11 @@
 # DB-5035 Qing Compressor — AI Development Handoff
 
+## 2026-12-13 · 1.2.8 Stable
+
+按用户指定，1.2.8 为当前 Stable。1.2.2 是上次公开基线。完整的侧链改动、测试和已知限制见 [CHANGELOG](CHANGELOG.md)。Windows 成品复用，正式源码备份已完成并冻结。后续发布沿用每个平台一个安装包，Mac 的 VST3、AU 可独立勾选。不改变用户预设和插件标识。每次代码更新必须追加开发经过。
+
+User-designated 1.2.8 Stable follows public 1.2.2. See [CHANGELOG](CHANGELOG.md) for development, validation and limitations. Reuse verified Windows output; the completed backup stays frozen. Deliver one installer per platform with independent Mac VST3/AU choices. Preserve presets, IDs and prior records; append the development history after every change.
+
 ## 2026-11-17 当前状态 / Current state (supersedes historical status below)
 
 1.2.2 is Stable by explicit user decision. Windows Plan A was already delivered

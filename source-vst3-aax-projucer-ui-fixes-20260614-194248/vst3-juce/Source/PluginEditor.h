@@ -328,6 +328,7 @@ private:
     void updateOversamplingButton();
     void updateLoudnessMeasurementButton();
     void updateMatchButton();
+    void updateSidechainButtons();
     void updateVuModeFromProcessor();
 
     DB5035AudioProcessor& audioProcessor;
@@ -353,6 +354,11 @@ private:
     CommandButtonControl oversamplingButton;
     CommandButtonControl loudnessMeasurementButton;
     CommandButtonControl matchButton;
+    CommandButtonControl keyButton;
+    CommandButtonControl keyModeButton;
+    CommandButtonControl listenButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keyModeAttachment;
+    juce::Component::SafePointer<juce::CallOutBox> keyPopup;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> loudnessMeasurementAttachment;
     juce::TextButton uiStyleButton;
     HelpOverlay helpOverlay;
