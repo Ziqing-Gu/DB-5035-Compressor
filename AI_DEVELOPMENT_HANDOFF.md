@@ -1,5 +1,11 @@
 # DB-5035 Qing Compressor — AI Development Handoff
 
+## 2026-12-13 · 1.2.8 published / 已发布
+
+- [Release v1.2.8](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.2.8) · Windows x64 VST3 EXE + macOS Universal 2 VST3/AU PKG，附中英文安装说明与用户手册。 / Includes bilingual installation guides and manuals.
+- [Build 49036061385](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/49036061385): both native VST3 jobs passed 726 checks each; Apple Silicon auval passed. 原生双架构测试及 AU 验证通过。Product tree / 产品树：`f6a8327e0d5409ec48711c078ee66e5b37d8b175`。
+- 打包时先修正 lipo 参数顺序，再显式指定插件路径，复用三份构建，不改产品源码。 / Corrected lipo argument order, then replaced unreliable bundle discovery with explicit paths. Reused all binaries. [Packaging 49037172196](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/49037172196) verified VST3 only, AU only, default both and VST3 updates preserving AU. Mac 安装可独立选择 VST3 和 AU，取消勾选不会卸载。
+
 ## 2026-12-13 · 1.2.8 Stable
 
 按用户指定，1.2.8 为当前 Stable。1.2.2 是上次公开基线。完整的侧链改动、测试和已知限制见 [CHANGELOG](CHANGELOG.md)。Windows 成品复用，正式源码备份已完成并冻结。后续发布沿用每个平台一个安装包，Mac 的 VST3、AU 可独立勾选。不改变用户预设和插件标识。每次代码更新必须追加开发经过。

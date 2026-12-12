@@ -38,38 +38,30 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 ## 3. 最新版本下载与说明书 / Latest downloads and manuals
 
-1.2.8 源码已更新，正式安装包待验证。下列下载仍为上次发布的 1.2.2。 / 1.2.8 source is available; installer validation is pending. Downloads below are still for 1.2.2.
+**[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.2.8 Stable · 2026-12-13](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.2.8)
 
-**当前正式版本 / Current release: 1.2.2 Stable · 2026-11-17**
-
-**[点击这里下载最新版 / Download the latest release](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)**
-
-| 系统、架构或资料 / Platform or guide | 直接下载 / Direct download |
+| 平台或资料 / Platform or document | 点击下载 / Direct download |
 |---|---|
-| Windows x64 · VST3 | [Windows x64 · VST3](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-Windows-x64-VST3.zip) |
-| macOS Apple Silicon · VST3 | [macOS Apple Silicon · VST3](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-macOS-Apple-Silicon-VST3.zip) |
-| macOS Intel / Rosetta · VST3 | [macOS Intel / Rosetta · VST3](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-macOS-Intel-x86_64-VST3.zip) |
-| macOS Universal 2 · AU / Logic Pro | [macOS Universal 2 · AU / Logic Pro](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-macOS-Universal-2-AU.zip) |
-| 安装说明（中文） | [安装说明（中文）](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-Installation-Guide-Chinese.txt) |
-| Installation Guide (English) | [Installation Guide (English)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.2/DB-5035-Qing-Compressor-1.2.2-Installation-Guide-English.txt) |
+| Windows 10/11 x64 · VST3 | [Windows 安装包 / Setup (EXE)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Windows-x64-Setup.exe) |
+| macOS 11+ · Apple Silicon / Intel · VST3 / AU | [Mac 安装包 / Installer (PKG)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-macOS.pkg) |
+| 中文安装与升级 | [安装说明（中文 TXT）](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Install-ZH.txt) |
+| Installation & upgrade | [Installation guide (English TXT)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Install-EN.txt) |
+| 中文使用手册 | [用户手册（中文 PDF）](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Manual-ZH.pdf) |
+| English user manual | [User manual (English PDF)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Manual-EN.pdf) |
 
-Windows 选 x64 VST3；Apple Silicon 原生宿主选 arm64 VST3，Intel/Rosetta 宿主选 x86_64 VST3，Logic Pro 选 Universal 2 AU。两套 Mac VST3 只装一套；按需要安装 AU。 / Choose Windows x64 VST3, arm64 VST3 for native Apple Silicon hosts, x86_64 VST3 for Intel/Rosetta hosts, or Universal 2 AU for Logic Pro. Install one Mac VST3 architecture and AU only if needed.
+**Mac 怎么选？** 只用 Cubase、Nuendo 等 VST3 宿主，取消勾选 AU；只用 Logic Pro 或 GarageBand，选 AU 即可。两类宿主都用就都选。两个组件均兼容 Apple Silicon 和 Intel，取消勾选不会卸载该组件。旧工程仍需安装原插件格式。
 
-完整中文与英文安装说明已在同一表格中列出。本版本不单独提供 PDF 手册，操作与 Timing 表见插件 Help。 / Full Chinese and English installation guides are in the table above. No separate PDF manual is provided; controls and the Timing table are in Help.
+**Which Mac components?** For VST3 hosts such as Cubase and Nuendo, clear AU. For Logic Pro or GarageBand alone, choose AU only. Select both for mixed use. Both formats support Apple Silicon and Intel. Deselecting does not uninstall a format. Keep the format used by existing sessions.
 
-**GitHub 自动生成的 `Source code (zip)` / `Source code (tar.gz)` 是源码，不是可安装插件。 / GitHub's automatically generated source archives are not installable plug-ins.**
+保存工程，退出宿主，运行对应平台的安装器并重新扫描。旧版若在 Mac 个人插件目录，请先把要升级的同名副本移出扫描路径，避免与系统目录重复。安装器未做发行者签名，Mac 插件为 ad-hoc 签名，未公证。请核对发布来源和校验值。GitHub 的 **Source code (zip)** 和 **Source code (tar.gz)** 不是安装包。
 
-### 安装与兼容性 / Installation and compatibility
+Save sessions, quit all hosts, run the installer for your platform and rescan. Move older user-level copies of selected Mac formats outside scan paths to avoid duplicate system installs. Installers are unsigned; Mac plug-ins are ad-hoc signed, not notarized. Verify the source and checksums. GitHub's **Source code (zip)** and **Source code (tar.gz)** are not installers.
 
-完全退出宿主，再用完整 `DB-5035 Qing Compressor.vst3` bundle 替换旧版；Windows 系统目录为 `C:\Program Files\Common Files\VST3`。Mac VST3 用户目录为 `~/Library/Audio/Plug-Ins/VST3`，AU 为 `~/Library/Audio/Plug-Ins/Components`。不要在用户/系统目录保留重复副本；安装后重新扫描。
-Fully quit hosts, then replace the old complete bundle. Windows uses its system VST3 folder; macOS uses the user VST3 or Components folder above. Avoid duplicates in user and system locations, and rescan after installation.
+**验证 / Verification** · [源码 / Source](https://github.com/Ziqing-Gu/DB-5035-Compressor/tree/31509a98cdc89bf55bbd150d7f097ec96d007b16) · [macOS CI](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/49036061385)
 
-Windows 支持 x64，建议 Windows 10/11；Mac 目标最低 macOS 11，需宿主支持对应架构和格式。Mac 为 ad-hoc 签名、未经过 Apple Developer ID 公证；只在确认来源可信后按安装说明处理隔离提示。自动验证不代表所有操作系统/DAW 组合均已实测。
-Windows requires x64 (Windows 10/11 recommended); Mac targets macOS 11+ and requires a host supporting the selected architecture/format. Mac bundles are ad-hoc signed, not Developer ID notarized; follow the trusted-source guidance in the installation guides if blocked. Automated validation does not establish compatibility with every OS/DAW combination.
+Windows 复用通过验证的 x64 VST3，测试了全新安装和升级。两种 Mac 原生架构的处理器与响度测试、Apple Silicon 的 AU 验证以及分组件安装测试均通过。不代表在所有宿主中进行了人工测试。
 
-### 已完成验证 / Completed validation
-
-Windows 复用此前验证成品；Apple Silicon 与 Intel 的原生处理器测试各通过 122 项；Universal 2 AU 已通过 Apple Silicon `auval`。版本、架构、最低 macOS 11.0 目标、签名、ZIP 与哈希已核验；桌面用户包与 Release 的六份文件内容一致。不是所有 Mac 宿主的人工兼容性保证。 / Windows reuses its previously verified output; both native Mac processor suites passed 122 checks, and Universal 2 AU passed Apple Silicon `auval`. Version, architecture, macOS 11.0 minimum target, signature, ZIP integrity and hashes were checked. The desktop package and six Release assets have identical contents; this is not a guarantee of manual testing in every Mac host.
+The verified Windows x64 VST3 was packaged and tested for clean install and upgrade. Both native Mac processor and loudness suites, Apple Silicon auval and installer component tests passed. This is not manual testing in every DAW.
 
 ## 4. 逐版本更新记录 / Version history
 
