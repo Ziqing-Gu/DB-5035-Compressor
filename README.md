@@ -1,6 +1,6 @@
 # DB-5035 Qing Compressor
 
-Qing Audio · 1.2.8 Stable
+Qing Audio · 1.3.1 Stable
 
 ## 1. 产品介绍 / About the product
 
@@ -11,6 +11,8 @@ DB-5035 Qing Compressor is Qing Audio's diode-bridge dynamics plug-in for vocals
 自动 Match Gain 在宿主播放期间比较 Dry 输入与 Gain/Blend 之前的全 Wet 信号的 Integrated LUFS，点击建议值即可写入精度为 0.01 dB 的 Gain。1.2.2 新增的 LUFS ON/OFF 可以完全停用这条测量和计算路径，而不改变音频处理。它匹配的是 Wet 补偿，不是 Blend 后的最终 Mix。
 
 Automatic Match Gain compares Integrated LUFS of the Dry input and fully processed Wet signal before Gain/Blend during host playback. Click its recommendation to set Gain with 0.01 dB precision. The LUFS ON/OFF control in 1.2.2 can disable that measurement and calculation path without changing audio processing. It recommends Wet makeup, not a final post-Blend Mix target.
+
+**1.3.1 · Agent Read** — 在 HELP 中授权本机读取。关闭时仍可查看插件包内的离线说明；只有显式请求才采集计量曲线。 / Enable local read access in HELP. The offline guide remains accessible when disabled. Meter history is captured only on request.
 
 **1.2.8 · 外部侧链 / External sidechain** — 在贝斯轨选择 EX，用底鼓的宿主侧链或插件护士 Multi 触发压缩。点 SC 选源，用 SC LISTEN 听高通后的信号。 / On bass, select EX and key compression from a kick via the DAW or QQ ChainScope Multi. Choose sources with SC and audition the filtered key with SC LISTEN.
 
@@ -38,14 +40,14 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 ## 3. 最新版本下载与安装说明 / Latest downloads and installation guides
 
-**[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.2.8 Stable · 2026-12-13](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.2.8)
+**[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.3.1 Stable · 2026-12-19](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.3.1)
 
-| 平台或资料 / Platform or document | 点击下载 / Direct download |
-|---|---|
-| Windows 10/11 x64 · VST3 | [Windows 安装包 / Setup (EXE)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Windows-x64-Setup.exe) |
-| macOS 11+ · Apple Silicon / Intel · VST3 / AU | [Mac 安装包 / Installer (PKG)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-macOS.pkg) |
-| 中文安装与升级 | [DB-5035-1.2.8-中文安装说明.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-1.2.8.txt) |
-| Installation & upgrade | [Installation guide (English TXT)](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.2.8/DB-5035-Qing-Compressor-1.2.8-Install-EN.txt) |
+| 系统与格式 / Platform and format | 下载 / Download |
+| --- | --- |
+| Windows 10/11 x64 · VST3 | [DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup.exe](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup.exe) |
+| macOS 11+ · Apple Silicon / Intel · VST3 / AU | [DB-5035-Qing-Compressor-1.3.1-macOS.pkg](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-macOS.pkg) |
+| 中文安装与升级 | [DB-5035-1.3.1-中文安装说明.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-1.3.1-.txt) |
+| Installation & upgrade | [DB-5035-Qing-Compressor-1.3.1-Install-EN.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-Install-EN.txt) |
 
 操作说明见插件内置 **HELP**。 / For usage instructions, open **HELP** in the plug-in.
 
@@ -57,11 +59,15 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 Save sessions, quit all hosts, run the installer for your platform and rescan. Move older user-level copies of selected Mac formats outside scan paths to avoid duplicate system installs. Installers are unsigned; Mac plug-ins are ad-hoc signed, not notarized. Verify the source and checksums. GitHub's **Source code (zip)** and **Source code (tar.gz)** are not installers.
 
-**验证 / Verification** · [源码 / Source](https://github.com/Ziqing-Gu/DB-5035-Compressor/tree/31509a98cdc89bf55bbd150d7f097ec96d007b16) · [macOS CI](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/49036061385)
+**注意 / Notes** · 旧工程要继续使用原格式。插件护士 Multi 需要同进程，若旧发送端在延迟补偿时缺块，请改用宿主侧链。Agent 只读块峰值，不是波形或截图；安装完整插件包后可离线查看说明。
 
-Windows 复用通过验证的 x64 VST3，测试了全新安装和升级。两种 Mac 原生架构的处理器与响度测试、Apple Silicon 的 AU 验证以及分组件安装测试均通过。不代表在所有宿主中进行了人工测试。
+Keep the format used by older sessions. QQ ChainScope Multi requires a shared process; use the DAW sidechain if an older sender drops blocks under delay compensation. Agent history contains block peaks, not waveforms or screenshots. Install the entire bundle to retain the offline guide.
 
-The verified Windows x64 VST3 was packaged and tested for clean install and upgrade. Both native Mac processor and loudness suites, Apple Silicon auval and installer component tests passed. This is not manual testing in every DAW.
+**验证 / Verification** · [源码 / Source](https://github.com/Ziqing-Gu/DB-5035-Compressor/tree/458d764f5921cd8238e2595d6e2ab50facae572e) · [macOS CI](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/50446963521)
+
+Windows x64：复用已验证的 VST3，隔离验证全新安装和从 1.3.0 升级。Mac：Apple Silicon 和 Intel 原生处理器及响度测试、Apple Silicon 的 auval、VST3 与 AU 单选、全选及保留未选 AU 测试通过。未逐一人工测试所有宿主。
+
+Windows x64: reused the validated VST3 and tested a clean install and an upgrade from 1.3.0 in isolation. Mac: native Apple Silicon and Intel processor and loudness tests, Apple Silicon auval, single-format and default dual-format installations and preservation of deselected AU passed. Not manually tested in every host.
 
 ## 4. 逐版本更新记录 / Version history
 
