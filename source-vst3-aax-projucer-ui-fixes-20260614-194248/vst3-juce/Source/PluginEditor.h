@@ -72,6 +72,7 @@ class DB5035AudioProcessorEditor final : public juce::AudioProcessorEditor,
 public:
     explicit DB5035AudioProcessorEditor (DB5035AudioProcessor&);
     ~DB5035AudioProcessorEditor() override;
+    void refreshAgentRead (bool failed);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -271,6 +272,9 @@ private:
     {
     public:
         HelpOverlay();
+        void setAgentStyle (juce::LookAndFeel* style) { helpContent.agent.setLookAndFeel (style); }
+        void updateAgent (const DB5035AudioProcessor&, bool failed = false);
+        std::function<void()> onAgent;
 
         void paint (juce::Graphics& g) override;
         void resized() override;
@@ -283,6 +287,8 @@ private:
         public:
             HelpContent();
             void paint (juce::Graphics& g) override;
+            void resized() override;
+            juce::TextButton agent;
         };
 
         juce::TextButton closeButton;

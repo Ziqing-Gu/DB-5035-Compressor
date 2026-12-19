@@ -6,6 +6,8 @@
 
 struct DB5035ProcessorTestAccess
 {
+    static void flushAgent (DB5035AudioProcessor& p) { p.handleUpdateNowIfNeeded(); }
+    static db5035::AgentHistory& history (DB5035AudioProcessor& p) { return p.agentHistory; }
     static size_t blocks (const DB5035AudioProcessor& p) { return p.loudnessMatch.getBlockCount(); }
     static std::vector<unsigned char> measurementSnapshot (const DB5035AudioProcessor& p)
     {
@@ -73,10 +75,15 @@ void stateTests()
     DB5035AudioProcessor p;
     check (p.isLoudnessMeasurementEnabled(), "default must be ON");
     const auto& params = p.getParameters();
-    bool auOrder = params.size() == 13 && params.getLast()->getVersionHint() == 2;
-    for (int i = 0; i < params.size() - 1; ++i)
+    bool auOrder = params.size() == 14 && params[12]->getVersionHint() == 2
+                   && params.getLast()->getVersionHint() == 3;
+    for (int i = 0; i < params.size() - 2; ++i)
         auOrder = auOrder && params[i]->getVersionHint() == 1;
     check (auOrder, "new parameter must follow old parameters in both VST3 and AU ordering");
+    auto* access = p.getValueTreeState().getParameter ("agentRead");
+    check (access && access == params.getLast() && access->isAutomatable() && access->isBoolean()
+           && access->getName (64) == "Agent Read" && access->getDefaultValue() == 0.f,
+           "expected a default-off host automation switch");
     juce::MemoryBlock on, off;
     p.getStateInformation (on);
     set (p, "loudnessMeasurement", 0);
@@ -643,13 +650,15 @@ void editorTests()
     p.releaseResources();
 }
 }
-int main()
+#include "agent_tests.h"
+int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
     try
     {
+        if (argc == 2 && std::string (argv[1]) == "--agent-host") return agentHost();
         stateTests(); lifecycleTests(); audioTests(); keyTests(); keyGestureTests(); listenTests(); modeTests();
-        disconnectedExternalTests(); editorTests();
+        disconnectedExternalTests(); editorTests(); agentTests();
         std::cout << "PASS: " << checks << " processor runtime checks\n";
         return 0;
     }

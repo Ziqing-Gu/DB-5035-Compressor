@@ -1,5 +1,26 @@
 # Changelog / 版本记录
 
+## 2026-12-19 · v1.2.8 → v1.3.1
+
+1.2.9 与 1.3.0 未单独发布。三版均保留现有插件标识、音频算法与原参数顺序。升级请保存工程、退出宿主，覆盖同一格式的完整插件包；不要只换二进制文件。插件护士旧发送端的 PDC 限制仍适用。
+
+1.2.9 and 1.3.0 were not separate public releases. All three builds retain the plug-in identity, audio algorithm and existing parameter order. Save sessions, quit hosts and replace the complete bundle in the same format, not just the binary. The PDC limitation of older QQ ChainScope senders still applies.
+
+### 1.3.1 · 2026-12-19 · Stable
+
+- 关闭 Agent Read 或尚未加载插件时，仍可查看插件包内的 `Contents/Resources/agent-guide.json`，或运行同目录的 `python db5035_agent.py guide`。这只提供说明，不会打开读取权限。Help 也标出了入口。改参后可立即核对设置；评估压缩效果要重新采集并重播同一段。冻结曲线不会重算，已有 Match 建议不一定来自新一遍。
+- Even with Agent Read off or the plug-in unloaded, open `Contents/Resources/agent-guide.json` in the bundle or run `python db5035_agent.py guide` from that folder. This explains the interface without granting access. Help points to the guide. Check settings immediately after edits, but start a new capture and replay the same passage to judge the sound. Frozen data is not recomputed and an existing Match suggestion may predate the change.
+
+### 1.3.0 · 2026-12-19 · 本地稳定版 / Local stable build
+
+- 在原有参数末尾增加可自动化的 **Agent Read**（默认 0 关、1 开）。有宿主控制权限时可经宿主切换，不必打开界面。确认实例后再读，重新开启会换编号。开关不随音色预设或 A/B 保存。未请求采集时不记录图表，读取线程空闲时不再定时轮询。
+- **Agent Read** is appended as an automatable parameter (0 off by default, 1 on). With permission it can be switched through the host without opening the editor. Confirm the instance ID before reading; re-enabling assigns a new ID. Presets and A/B do not store access. No graph is collected without a request, and the idle reader no longer polls.
+
+### 1.2.9 · 2026-12-19 · 本地开发版 / Local development build
+
+- Help 新增按实例授权的本机只读功能，可查当前参数、侧链和已有响度匹配结果，按需采集输入、输出和压缩量的块峰值。每实例一次最多 10 秒或 8192 块，90 秒后释放。不是波形、截图或离线分析；不传输音频，不取走表头峰值，不开启 LUFS。
+- Help adds per-instance local read access to settings, sidechain status and available Match results. On request it captures input, output and gain-reduction peaks per processing block (one window per instance, up to 10 seconds or 8,192 blocks, released after 90 seconds). These are not waveforms, screenshots or offline analysis. No audio is transmitted, GUI peaks are not consumed and LUFS is not enabled by the reader.
+
 ## 2026-12-13 · v1.2.2 → v1.2.8
 
 1.2.3–1.2.7 为中间开发版本，未单独公开发布。 / 1.2.3–1.2.7 were intermediate development builds, not separate public releases.

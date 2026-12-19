@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "AgentEndpoint.h"
 
 namespace ParamID
 {
@@ -16,6 +17,7 @@ namespace ParamID
     constexpr auto blend = "blend";
     constexpr auto oversampling = "oversampling";
     constexpr auto loudnessMeasurement = "loudnessMeasurement";
+    constexpr auto agentRead = "agentRead";
 }
 
 namespace
@@ -127,11 +129,95 @@ DB5035AudioProcessor::DB5035AudioProcessor()
     uiStyle = juce::jlimit (0, 1, uiPreferences->getIntValue (uiStylePreferenceKey, uiStyle));
     vuMode = juce::jlimit (0, 2, uiPreferences->getIntValue (vuModePreferenceKey, vuMode));
     parameters.addParameterListener (ParamID::loudnessMeasurement, this);
+    agentRead = parameters.getRawParameterValue (ParamID::agentRead);
+    agentReadNode = parameters.state.getChildWithProperty ("id", ParamID::agentRead);
+    agentReadNode.addListener (this);
 }
 
 DB5035AudioProcessor::~DB5035AudioProcessor()
 {
+    agentReadNode.removeListener (this);
+    if (agentJob.joinable()) agentJob.join();
+    cancelPendingUpdate();
+    agentEndpoint.reset();
     parameters.removeParameterListener (ParamID::loudnessMeasurement, this);
+}
+
+bool DB5035AudioProcessor::setAgentEnabled (bool enable)
+{
+    // Help is a normal host gesture, not a second switch.
+    auto* control = parameters.getParameter (ParamID::agentRead);
+    control->beginChangeGesture();
+    control->setValueNotifyingHost (enable ? 1.0f : 0.0f);
+    control->endChangeGesture();
+    return syncAgentEndpoint();
+}
+
+void DB5035AudioProcessor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& key)
+{
+    // APVTS already flushes automation into the state tree on its own timer.
+    // Do not post messages, touch sockets or allocate in the audio callback.
+    if (tree == agentReadNode && key == juce::Identifier ("value"))
+        triggerAsyncUpdate();
+}
+
+void DB5035AudioProcessor::handleAsyncUpdate()
+{
+    const bool ok = syncAgentEndpoint();
+    if (auto* editor = dynamic_cast<DB5035AudioProcessorEditor*> (getActiveEditor()))
+        editor->refreshAgentRead (! ok);
+}
+
+bool DB5035AudioProcessor::syncAgentEndpoint()
+{
+    // Message thread. Coalesce automation while a previous transition finishes.
+    // The thread is joined only after all blocking work is complete.
+    if (agentJob.joinable())
+    {
+        if (! agentJobDone.load (std::memory_order_acquire)) return true;
+        agentJob.join();
+        if (openingAgent && ! agentEndpoint && isAgentEnabled())
+        {
+            parameters.getParameter (ParamID::agentRead)->setValueNotifyingHost (0.0f);
+            return false;
+        }
+    }
+
+    openingAgent = isAgentEnabled();
+    if (openingAgent == (agentEndpoint != nullptr)) return true;
+    agentJobDone.store (false, std::memory_order_relaxed);
+    try
+    {
+        agentJob = std::thread ([this, enable = openingAgent]
+        {
+            if (! enable)
+                agentEndpoint.reset();
+            else
+            {
+                try
+                {
+                    auto endpoint = std::make_unique<db5035::AgentEndpoint> (*this, agentHistory);
+                    if (endpoint->open()) agentEndpoint = std::move (endpoint);
+                }
+                catch (...) {} // Failed creation is reported back to the host as OFF.
+            }
+            agentJobDone.store (true, std::memory_order_release);
+            triggerAsyncUpdate();
+        });
+    }
+    catch (const std::system_error&)
+    {
+        // Fail closed even if the OS cannot start the one-shot worker.
+        if (openingAgent) parameters.getParameter (ParamID::agentRead)->setValueNotifyingHost (0.0f);
+        else agentEndpoint.reset();
+        return false;
+    }
+    return true;
+}
+
+juce::String DB5035AudioProcessor::agentInstance() const
+{
+    return ! isAgentTransitionPending() && agentEndpoint ? agentEndpoint->id : juce::String {};
 }
 
 void DB5035AudioProcessor::parameterChanged (const juce::String& parameterID, float)
@@ -166,6 +252,7 @@ void DB5035AudioProcessor::setVuMode (int mode)
 
 void DB5035AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    agentHistory.resetStream();
     preparedSampleRate = sampleRate;
     preparedBlockSize = samplesPerBlock;
     prepareOversampling (readOversamplingIndex(),
@@ -178,6 +265,7 @@ void DB5035AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock
 
 void DB5035AudioProcessor::releaseResources()
 {
+    agentHistory.resetStream();
     resetListen();
     multiKey.reset();
     compressor.reset();
@@ -284,6 +372,8 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     if (latency != getLatencySamples()) setLatencySamples (latency);
     multiKey.plan (multi ? latency : 0, isNonRealtime());
     int64_t keyPosition = INT64_MIN;
+    int64_t observedSample = INT64_MIN;
+    int observedTransport = 0;
     bool transportPlaying = false;
     int64_t transportSample = -1;
     if (loudnessMeasurementEnabled)
@@ -297,11 +387,15 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
         {
             if (auto position = hostPlayHead->getPosition())
             {
-                transportPlaying = loudnessMeasurementEnabled && position->getIsPlaying();
+                const bool playing = position->getIsPlaying();
+                transportPlaying = loudnessMeasurementEnabled && playing;
+                observedTransport = db5035::AgentHistory::transportKnown
+                                  | (playing ? db5035::AgentHistory::playing : 0);
                 if (auto samplePosition = position->getTimeInSamples())
                 {
+                    observedSample = *samplePosition;
                     if (loudnessMeasurementEnabled) transportSample = *samplePosition;
-                    if (multi && (position->getIsPlaying() || position->getIsRecording() || isNonRealtime()))
+                    if (multi && (playing || position->getIsRecording() || isNonRealtime()))
                         keyPosition = *samplePosition;
                 }
             }
@@ -349,13 +443,28 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     sidechain = multiKey.process (mainBuffer, sidechain, multi, keyPosition, juce::roundToInt (preparedSampleRate));
     processLatencyMatchedDry (mainBuffer, hostBypassed);
 
+    const auto publishAgent = [&] (const DiodeBridgeCompressorMeters& peaks) noexcept
+    {
+        using H = db5035::AgentHistory;
+        const int flags = observedTransport | (hostBypassed ? H::bypass : 0)
+                        | (currentParameters.compIn ? H::compIn : 0)
+                        | (currentParameters.externalSidechain ? H::external : 0)
+                        | (multi ? H::multi : 0) | (isSidechainListening() ? H::listen : 0)
+                        | (useSidechain ? H::dawBus : 0)
+                        | (multi && multiKey.receiving() ? H::multiReceived : 0);
+        agentHistory.publish ({ 0, observedSample, preparedSampleRate, mainBuffer.getNumSamples(),
+                                totalOutputChannels, latency, flags, peaks }, isNonRealtime());
+    };
+
     if (hostBypassed)
     {
         if (! wasHostBypassed)
             compressor.reset();
 
         wasHostBypassed = true;
-        publishBypassMeters (bypassInputDb, measurePeakDb (mainBuffer));
+        const auto bypassOutputDb = measurePeakDb (mainBuffer);
+        publishBypassMeters (bypassInputDb, bypassOutputDb);
+        if (agentHistory.armed() && isAgentEnabled()) publishAgent ({ bypassInputDb, bypassOutputDb, 0.0f });
         lastTransportPlaying = transportPlaying;
         lastTransportSample = transportSample;
         lastTransportBlockSize = mainBuffer.getNumSamples();
@@ -407,6 +516,7 @@ void DB5035AudioProcessor::processBlockInternal (juce::AudioBuffer<float>& buffe
     accumulateMeterPeak (pendingInputMeterPeakDb, meters.inputDb);
     accumulateMeterPeak (pendingOutputMeterPeakDb, meters.outputDb);
     accumulateMeterPeak (pendingGainReductionPeakDb, meters.gainReductionDb);
+    if (agentHistory.armed() && isAgentEnabled()) publishAgent (meters);
 
     lastTransportPlaying = transportPlaying;
     lastTransportSample = transportSample;
@@ -507,6 +617,8 @@ void DB5035AudioProcessor::changeProgramName (int index, const juce::String& new
 void DB5035AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto stateTree = parameters.copyState();
+    // The host may automate access explicitly. A saved preset must never grant it.
+    stateTree.removeChild (stateTree.getChildWithProperty ("id", ParamID::agentRead), nullptr);
     stateTree.appendChild (createCompareStateTree(), nullptr);
     stateTree.setProperty ("uiStyle", uiStyle, nullptr);
     stateTree.setProperty ("multiKey", multiKey.mix().encode(), nullptr);
@@ -535,13 +647,24 @@ void DB5035AudioProcessor::setStateInformation (const void* data, int sizeInByte
                 stateTree.appendChild (measurementState, nullptr);
             }
             stateTree.removeProperty (ParamID::loudnessMeasurement, nullptr);
+            stateTree.removeProperty (ParamID::agentRead, nullptr);
+            for (int i = stateTree.getNumChildren(); --i >= 0;)
+                if (stateTree.getChild (i).getProperty ("id").toString() == ParamID::agentRead)
+                    stateTree.removeChild (i, nullptr);
+            juce::ValueTree localAccess ("PARAM");
+            localAccess.setProperty ("id", ParamID::agentRead, nullptr);
+            localAccess.setProperty ("value", isAgentEnabled() ? 1.f : 0.f, nullptr);
+            stateTree.appendChild (localAccess, nullptr);
 
             if (compareState.isValid())
                 stateTree.removeChild (compareState, nullptr);
 
             multiKey.setMix (db5035::KeyMix::decode (stateTree.getProperty ("multiKey").toString()));
             stateTree.removeProperty ("multiKey", nullptr);
+            agentHistory.resetStream();
             parameters.replaceState (stateTree);
+            agentReadNode = localAccess;
+            triggerAsyncUpdate();
             // Loading a different project/preset must discard the old audio's
             // measurement even if the switch's numeric value did not change.
             parameterChanged (ParamID::loudnessMeasurement, 0.0f);
@@ -849,6 +972,9 @@ DB5035AudioProcessor::APVTS::ParameterLayout DB5035AudioProcessor::createParamet
     // uses 2 to preserve Logic/GarageBand automation order as well.
     params.push_back (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID { ParamID::loudnessMeasurement, 2 }, "Loudness Measurement", true));
+
+    params.push_back (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { ParamID::agentRead, 3 }, "Agent Read", false));
 
     return { params.begin(), params.end() };
 }

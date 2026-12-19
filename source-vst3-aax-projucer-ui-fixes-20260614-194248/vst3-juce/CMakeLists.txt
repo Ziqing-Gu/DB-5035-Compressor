@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(DB5035Compressor VERSION 1.2.8)
+project(DB5035Compressor VERSION 1.3.1)
 
 option(DB5035_FETCH_JUCE "Download JUCE with CMake FetchContent" ON)
 option(DB5035_ENABLE_VINTAGE_UI "Build the optional hardware-inspired UI and its resources" ON)
@@ -45,6 +45,26 @@ juce_add_plugin(DB5035Compressor
     PRODUCT_NAME "DB-5035 Qing Compressor"
 )
 
+# Static discovery must work before the plug-in is loaded, with Agent Read OFF.
+# These are resources, not a service. The client runs only on explicit request.
+set(db5035_agent_files
+    "${CMAKE_CURRENT_SOURCE_DIR}/scripts/agent-guide.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/scripts/db5035_agent.py")
+if(APPLE)
+    set_source_files_properties(${db5035_agent_files} PROPERTIES
+        HEADER_FILE_ONLY TRUE MACOSX_PACKAGE_LOCATION Resources)
+    foreach(format VST3 AU)
+        target_sources(DB5035Compressor_${format} PRIVATE ${db5035_agent_files})
+    endforeach()
+else()
+    set(agent_dest "$<TARGET_FILE_DIR:DB5035Compressor_VST3>/../Resources")
+    add_custom_target(DB5035AgentResources
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${agent_dest}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${db5035_agent_files} "${agent_dest}"
+        VERBATIM)
+    add_dependencies(DB5035Compressor_VST3 DB5035AgentResources)
+endif()
+
 clap_juce_extensions_plugin(
     TARGET DB5035Compressor
     CLAP_ID "com.codexaudio.qing-compressor"
@@ -66,6 +86,9 @@ target_sources(DB5035Compressor
     PRIVATE
         Source/BS1770LoudnessMatch.h
         Source/DiodeBridgeCompressor.h
+        Source/AgentHistory.h
+        Source/AgentEndpoint.h
+        Source/AgentEndpoint.cpp
         Source/MultiKey.cpp
         Source/MultiKey.h
         Source/KeyPanel.h

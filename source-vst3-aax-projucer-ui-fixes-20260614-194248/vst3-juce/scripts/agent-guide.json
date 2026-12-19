@@ -1,0 +1,82 @@
+{
+  "type": "static_plugin_guide",
+  "plugin": "DB-5035 Qing Compressor",
+  "interface_version": 1,
+  "guide_requires_agent_read": false,
+  "live_data_requires_agent_read": true,
+  "read_only": true,
+  "start_here": "开关关闭、插件未加载时也可以读取本文件。先看 capabilities，再按 access 打开目标实例。只查设置用 inspect，要画历史曲线按 history_graph 操作。",
+  "capabilities": {
+    "when_off": ["功能和限制", "开关与读取步骤", "历史曲线的采集、读取、绘制和复测方法"],
+    "when_on": ["当前参数、文本和宿主归一化值", "侧链模式、来源数量与监听状态", "已有的响度匹配状态及有效建议", "按需采集的输入、输出、压缩衰减（GR）曲线"],
+    "not_provided": ["原始音频", "GUI 截图", "开启采集之前的历史", "离线渲染分析", "写参数或控制播放的接口"]
+  },
+  "parameter_ids": {
+    "compIn": "Comp In",
+    "threshold": "Threshold",
+    "ratio": "Ratio",
+    "externalSidechain": "External S/C",
+    "sidechainHPF": "S/C HPF",
+    "makeupGain": "Gain",
+    "timing": "Timing",
+    "linkStereo": "Link",
+    "fastMode": "Fast",
+    "blend": "Blend",
+    "oversampling": "Oversampling",
+    "hostBypass": "Bypass",
+    "loudnessMeasurement": "Loudness Measurement",
+    "agentRead": "Agent Read"
+  },
+  "access": {
+    "parameter": "Agent Read",
+    "id": "agentRead",
+    "off": 0,
+    "on": 1,
+    "default": 0,
+    "manual": "打开插件 → Help 右上角 AGENT READ，点击切换。OFF 为关闭，出现实例编号表示开启。关闭 Help 或插件编辑窗口不会关闭读取。",
+    "disable": "再次点击 AGENT READ 或经授权将宿主参数 Agent Read 设为 0。会断开此实例、清掉临时采集。只想结束采集时用 release，无需关闭整个功能。",
+    "host": "先核对目标轨道、插槽和插件，按名称找到 Agent Read，记下原值。获得宿主参数控制权限后才可将它设为 1；否则请用户手动打开。读取工具本身不能授权。",
+    "automation": "若宿主工具提供 insert_parameters 和 set_insert_parameter，先枚举参数，再通过实际返回的标识切换 Agent Read，勿写死序号。等待 OPENING 或 CLOSING 结束，回读宿主参数并用 list 确认。不要从空列表猜测开关状态。",
+    "identify": "等待 list 出现目标实例。用 Help 中的 8 位编号或经核对的完整实例 ID。多个实例无法区分时先询问，不能猜。重新开启后请重新识别。",
+    "cleanup": "释放自己申请的采集。只在自己临时打开、用户未改变开关时恢复原值，不要关闭用户原本已开启的读取。"
+  },
+  "commands": {
+    "client": "在插件包的 Contents/Resources 目录运行 python db5035_agent.py 加下列命令，使用 Python 3，macOS 通常用 python3。也可直接读取此 JSON，无需 Python。INSTANCE 和 CAPTURE 是不同的编号。",
+    "guide": "读取此说明，无需加载插件或开启 Agent Read。",
+    "list": "列出已授权且可连接的实例。空列表不代表插件未安装。",
+    "inspect INSTANCE": "current 是当前设置。以 threshold 为例：value 为实际参数值，normalized 为宿主的 0–1 值，text 为显示文本。枚举优先看 text。sidechain 为侧链状态，match 为已有响度建议。",
+    "capture INSTANCE MS": "先申请新采集，MS 为 1–10000 毫秒，收到 armed 后记住返回的 capture 编号。每实例仅一个窗口，最多 8192 个处理块。",
+    "read INSTANCE CAPTURE [OFFSET]": "查看本次采集的实时或冻结数据，每页最多 32 块。OFFSET 为块序号，从 0 开始。",
+    "freeze INSTANCE CAPTURE": "保留当前片段，不暂停宿主。到达时间或块数上限时也会自动冻结。",
+    "history INSTANCE CAPTURE": "读取整段冻结结果。比较前保留需要的数据，旧曲线不会随参数修改而重算。",
+    "release INSTANCE CAPTURE": "释放自己的窗口。busy 时不要清除别人的采集。窗口自请求起 90 秒过期。"
+  },
+  "history_graph": {
+    "format": "block_peaks_not_image",
+    "example": [
+      "list → 确认目标实例编号 INSTANCE；inspect INSTANCE → 检查 current 和现有 capture。",
+      "已有自己采集的窗口：用 inspect 返回的 capture 编号作为 CAPTURE。若 capture_review.kind 为 frozen，直接 history INSTANCE CAPTURE，不要先 release。",
+      "没有窗口：定位目标小节，执行 capture INSTANCE 5000。用返回的 capture 编号作为 CAPTURE，收到 armed 后马上重播同一段；read INSTANCE CAPTURE 可查看进度。",
+      "片段结束时执行 freeze INSTANCE CAPTURE，再执行 history INSTANCE CAPTURE。已自动冻结可直接读。先确认范围和 valid_blocks，保存对比结果后再 release INSTANCE CAPTURE。"
+    ],
+    "plot": "按 columns 解析 rows。横轴为每块的 start_sample / rate_hz（秒），纵轴 input_dbfs、output_dbfs（dBFS），gr_db（正值表示衰减，单位 dB）单独标尺。不要把这些点当作波形或表针位置。",
+    "limits": "打开读取不等于开始采集。没有历史回溯；最多 10 秒或 8192 块。停止播放时宿主也可能送块。采集到请求时长加 5 秒仍未完成会超时冻结；90 秒后释放。关闭开关或实例会清空窗口。",
+    "errors": "no_data 不代表静音；realtime 时核实播放再读，frozen 且为空时重新采集。still_collecting 先等片段结束再冻结。expired 或 unknown_capture 请重新确认实例和采集编号。"
+  },
+  "after_edit": {
+    "settings_require_playback": false,
+    "compare_audio_requires_new_capture": true,
+    "replay_same_range": true,
+    "steps": [
+      "先用 inspect 核对实际参数是否已改变。capture_review.changed_parameters 仅比较当前与采集起点，列表为空也不证明已经复测。参数值已更新，不代表声音结果已更新。",
+      "如要对比，改参前先保留原段结果。改参后回到相同小节、相同起点和预卷，使用相同输入、侧链与播放范围。",
+      "释放自己上一轮的窗口，新建 capture。收到 armed 后，在授权范围内让宿主立即重播该段；没有播放权限时请用户重播。读取接口不会启动播放。",
+      "只使用新编号的 read / freeze / history。核对确实播放了目标区间，不能用旧曲线、停止时的处理块或其他段落冒充新结果。未验证就说明尚未复测。"
+    ]
+  },
+  "interpretation": {
+    "meters": "每行是一个宿主处理块的跨声道峰值，时长为 frames / rate_hz 秒。input_dbfs、output_dbfs 是输入、输出电平，gr_db 是压缩衰减量（正 dB）。不是逐采样波形。",
+    "time": "start_sample 相对采集起点。project_sample 为 null 或 transport_known 未置位时，须从宿主核实位置。playing 仅在 transport_known 时有意义。没有数据不等于静音。",
+    "match": "valid 仅说明已有建议，不保证来自修改后的片段。需要新建议时，在原本已开启 LUFS、压缩启用且未旁通的条件下，停止后重播同一段有效信号，至少 400 ms 并等待 valid。不要擅自打开 LUFS 或应用增益。"
+  }
+}

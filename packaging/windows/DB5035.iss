@@ -1,5 +1,5 @@
 #define Product "DB-5035 Qing Compressor"
-#define Version "1.2.8"
+#define Version "1.3.1"
 #define Bundle Product + ".vst3"
 [Setup]
 AppId=QingAudio.DB5035.VST3
@@ -26,7 +26,7 @@ CreateUninstallRegKey=StandardDestination
 UninstallDisplayName={#Product} (VST3)
 UninstallFilesDir={commonpf64}\Qing Audio\DB-5035\Uninstall
 OutputDir={#OutputRoot}
-OutputBaseFilename=DB-5035-Qing-Compressor-1.2.8-Windows-x64-Setup
+OutputBaseFilename=DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
@@ -41,6 +41,8 @@ WelcomeLabel2=Save your work and quit all plug-in hosts first.%n%nThis installs 
 [Files]
 Source: "{#PayloadRoot}\{#Bundle}\Contents\x86_64-win\{#Bundle}"; DestDir: "{app}\{#Bundle}\Contents\x86_64-win"; Flags: ignoreversion
 Source: "{#PayloadRoot}\{#Bundle}\Contents\Resources\moduleinfo.json"; DestDir: "{app}\{#Bundle}\Contents\Resources"; Flags: ignoreversion
+Source: "{#PayloadRoot}\{#Bundle}\Contents\Resources\agent-guide.json"; DestDir: "{app}\{#Bundle}\Contents\Resources"; Flags: ignoreversion
+Source: "{#PayloadRoot}\{#Bundle}\Contents\Resources\db5035_agent.py"; DestDir: "{app}\{#Bundle}\Contents\Resources"; Flags: ignoreversion
 
 [Code]
 function StandardDestination: Boolean;

@@ -1,4 +1,4 @@
-# 构建 / Building DB-5035 Qing Compressor 1.2.8
+# 构建 / Building DB-5035 Qing Compressor 1.3.1
 
 ## 源码与依赖 / Source and dependencies
 
@@ -8,6 +8,10 @@ Requirements: CMake 3.22+, C++17, Visual Studio 2022 C++ on Windows or Xcode com
 
 ## Windows
 
+The CMake targets include the offline guide and the optional Python 3 client in `Contents/Resources` on Windows VST3 and macOS VST3/AU. From the source root, use `python scripts/db5035_agent.py guide` to inspect the static guide. The plug-in itself does not require Python. Use the CMake build for distribution.
+
+发布请用 CMake，确认包内保留静态说明和读取脚本。仅命令行客户端需要 Python 3，插件本身不依赖 Python。
+
 In a Visual Studio developer shell:
 ```powershell
 cmake -S source-vst3-aax-projucer-ui-fixes-20260614-194248/vst3-juce -B build-win -G "Visual Studio 17 2022" -A x64
@@ -15,7 +19,7 @@ cmake --build build-win --config Release --target DB5035Compressor_VST3 DB5035Ma
 ctest --test-dir build-win -C Release --output-on-failure
 ```
 
-Windows 1.2.8 was already built and verified locally. Release packaging reuses that output;
+Windows 1.3.1 was already built and verified locally. Release packaging reuses that output;
 the Windows workflow is manual-only and is not run again just for cross-platform delivery.
 中文：Windows 发布复用已经通过 Plan A 的本地正式成品，默认不重复触发 Windows Actions。
 
@@ -42,7 +46,7 @@ checked; this is not a claim of real Intel Logic testing or Apple notarization.
 ## Source identity / 同源
 
 The public source files, tests, resources, project metadata and vendored dependency
-match the Windows 1.2.8 source. The CMake relocations are the sibling path to
+match the Windows 1.3.1 source. The CMake relocations are the sibling path to
 clap-juce-extensions and lowercase tests directory, preserving the public layout.
 No compressor DSP, loudness algorithm or resource was changed for release.
 

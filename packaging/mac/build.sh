@@ -2,7 +2,7 @@
 # Combine verified native CI products without recompiling either architecture.
 set -euo pipefail
 name="DB-5035 Qing Compressor"
-version=1.2.8
+version=1.3.1
 work=$(mktemp -d)
 prefix="DB-5035-Qing-Compressor-$version-macOS"
 unpack() {
@@ -28,6 +28,8 @@ component() {
   local root="$work/$1"
   local bundle="$root/$name.$2"
   local opts="$work/$1.plist"
+  test -s "$bundle/Contents/Resources/agent-guide.json"
+  test -s "$bundle/Contents/Resources/db5035_agent.py"
   codesign --verify --deep --strict "$bundle"
   lipo "$bundle/Contents/MacOS/$name" -verify_arch arm64 x86_64
   test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")" = "$version"

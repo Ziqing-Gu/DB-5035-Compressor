@@ -217,9 +217,16 @@ namespace
         u8"EX 没有收到信号时，SC LISTEN 处于静音。关闭监听后仍能听到本轨，本轨信号不会自行触发压缩。"
     };
 
-    constexpr int sidechainLineHeight = 19;
+    constexpr const char* agentReadHelp[] =
+    {
+        u8"Agent Read 默认关闭。你可以在本页右上角切换，也可以让 Agent 通过宿主自动化控制（1 开，0 关）。",
+        u8"本机 Agent 可读取参数、输入和输出电平及压缩量（GR）。仅在请求采集时记录曲线，不传输音频。",
+        u8"关闭时仍可读插件包内的 Contents/Resources/agent-guide.json。改参后要复测，请重新采集并重播同一段。"
+    };
+
+    constexpr int helpLineHeight = 19;
     constexpr int helpContentHeight = 668 + 12 + 18
-                                    + static_cast<int> (std::size (sidechainHelp)) * sidechainLineHeight + 12;
+                                    + static_cast<int> (std::size (sidechainHelp) + std::size (agentReadHelp)) * helpLineHeight + 12;
 
     void drawHelpLine (juce::Graphics& g,
                        juce::Rectangle<int>& area,
@@ -332,6 +339,28 @@ DB5035AudioProcessorEditor::HelpOverlay::HelpOverlay()
 
     addAndMakeVisible (closeButton);
     addAndMakeVisible (helpViewport);
+    auto& agent = helpContent.agent;
+    agent.setComponentID ("agentReadout");
+    agent.setWantsKeyboardFocus (false);
+    agent.setTooltip (utf8 (u8"宿主自动化：Agent Read（0 关闭，1 开启）。仅在本机请求时读取计量与设置，不发送音频。关闭界面后仍有效。"));
+    agent.onClick = [this] { if (onAgent) onAgent(); };
+    helpContent.addAndMakeVisible (agent);
+}
+
+void DB5035AudioProcessorEditor::HelpOverlay::HelpContent::resized()
+{
+    const auto w = juce::jlimit (0, 184, getWidth() - 82);
+    agent.setBounds (getWidth() - w, 5, w, 23);
+}
+
+void DB5035AudioProcessorEditor::HelpOverlay::updateAgent (const DB5035AudioProcessor& p, bool failed)
+{
+    const auto id = p.agentInstance();
+    helpContent.agent.setToggleState (p.isAgentEnabled(), juce::dontSendNotification);
+    helpContent.agent.setButtonText (failed ? juce::String ("AGENT: UNAVAILABLE")
+                                     : p.isAgentTransitionPending() ? (p.isAgentEnabled() ? "AGENT: OPENING" : "AGENT: CLOSING")
+                                     : id.isEmpty() ? juce::String ("AGENT READ: OFF")
+                                                    : "AGENT ON  " + id.substring (0, 8));
 }
 
 void DB5035AudioProcessorEditor::HelpOverlay::paint (juce::Graphics& g)
@@ -389,7 +418,7 @@ void DB5035AudioProcessorEditor::HelpOverlay::HelpContent::paint (juce::Graphics
     content.removeFromTop (12);
     drawHelpLine (g, content, utf8 (u8"EX SIDECHAIN  /  外部侧链"), 12.5f, cream, true, 18);
     for (const auto* tip : sidechainHelp)
-        drawHelpLine (g, content, utf8 (tip), 12.4f, text, false, sidechainLineHeight);
+        drawHelpLine (g, content, utf8 (tip), 12.4f, text, false, helpLineHeight);
 
     content.removeFromTop (10);
     drawHelpLine (g, content, "TIMING CHART", 12.5f, cream, true, 18);
@@ -414,6 +443,8 @@ void DB5035AudioProcessorEditor::HelpOverlay::HelpContent::paint (juce::Graphics
     drawHelpLine (g, content, utf8 (u8"Shift + 鼠标拖动：微调参数。"), 12.4f, text, false, 19);
     drawHelpLine (g, content, utf8 (u8"双击旋钮或数值：手动输入精确数值。"), 12.4f, text, false, 19);
     drawHelpLine (g, content, utf8 (u8"Alt + 单击：恢复该参数的默认值。"), 12.4f, text, false, 19);
+    for (const auto* tip : agentReadHelp)
+        drawHelpLine (g, content, utf8 (tip), 12.4f, text, false, helpLineHeight);
 }
 
 void DB5035AudioProcessorEditor::HelpOverlay::resized()
@@ -510,6 +541,11 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
     helpButton.button.setButtonText ("HELP");
     helpButton.button.onClick = [this] { showHelpOverlay(); };
     helpOverlay.onClose = [this] { closeHelpOverlay(); };
+    helpOverlay.onAgent = [this]
+    {
+        const auto ok = audioProcessor.setAgentEnabled (! audioProcessor.isAgentEnabled());
+        helpOverlay.updateAgent (audioProcessor, ! ok);
+    };
     oversamplingButton.button.setButtonText ("1x");
     oversamplingButton.button.onClick = [this]
     {
@@ -560,6 +596,7 @@ DB5035AudioProcessorEditor::DB5035AudioProcessorEditor (DB5035AudioProcessor& pr
         cb.name.setVisible (false);
     }
     helpButton.button.setLookAndFeel (&flatCommandLookAndFeel);
+    helpOverlay.setAgentStyle (&flatCommandLookAndFeel);
     helpButton.name.setVisible (false);
     oversamplingButton.button.setLookAndFeel (&flatCommandLookAndFeel);
     oversamplingButton.name.setVisible (false);
@@ -669,6 +706,7 @@ DB5035AudioProcessorEditor::~DB5035AudioProcessorEditor()
     for (auto& cb : compareButtons)
         cb.button.setLookAndFeel (nullptr);
     helpButton.button.setLookAndFeel (nullptr);
+    helpOverlay.setAgentStyle (nullptr);
     oversamplingButton.button.setLookAndFeel (nullptr);
     loudnessMeasurementButton.button.setLookAndFeel (nullptr);
     matchButton.button.setLookAndFeel (nullptr);
@@ -1104,8 +1142,15 @@ void DB5035AudioProcessorEditor::applyUiStyle (UiStyle style, bool resizeEditor)
     repaint();
 }
 
+void DB5035AudioProcessorEditor::refreshAgentRead (bool failed)
+{
+    if (helpOverlay.isVisible())
+        helpOverlay.updateAgent (audioProcessor, failed);
+}
+
 void DB5035AudioProcessorEditor::showHelpOverlay()
 {
+    helpOverlay.updateAgent (audioProcessor);
     panelConstrainer.setHelpExpanded (true);
     const auto width = juce::jmax (panelConstrainer.getMinimumWidth(), getWidth());
     setSize (width, panelConstrainer.getHeightForWidth (width));

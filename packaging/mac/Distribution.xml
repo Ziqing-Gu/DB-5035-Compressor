@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>DB-5035 Qing Compressor 1.2.8</title>
+    <title>DB-5035 Qing Compressor 1.3.1</title>
     <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"/>
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
     <volume-check><allowed-os-versions><os-version min="11.0"/></allowed-os-versions></volume-check>
@@ -16,6 +16,6 @@
             description="Universal 2 · Apple Silicon + Intel · /Library/Audio/Plug-Ins/Components">
         <pkg-ref id="com.qingaudio.db5035.au"/>
     </choice>
-    <pkg-ref id="com.qingaudio.db5035.vst3" version="1.2.8">vst3.pkg</pkg-ref>
-    <pkg-ref id="com.qingaudio.db5035.au" version="1.2.8">au.pkg</pkg-ref>
+    <pkg-ref id="com.qingaudio.db5035.vst3" version="1.3.1">vst3.pkg</pkg-ref>
+    <pkg-ref id="com.qingaudio.db5035.au" version="1.3.1">au.pkg</pkg-ref>
 </installer-gui-script>

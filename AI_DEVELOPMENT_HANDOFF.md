@@ -1,5 +1,11 @@
 # DB-5035 Qing Compressor — AI Development Handoff
 
+## 2026-12-19 · 1.3.1 Stable
+
+1.2.9 增加本机按需计量，1.3.0 开放宿主自动化，1.3.1 补齐关闭时的读取说明及复测提示。保留完整插件包、原参数顺序及默认关闭状态。详见 CHANGELOG 与 BUILD。
+
+1.2.9 added on-demand local metering, 1.3.0 enabled host automation, and 1.3.1 added offline discovery and replay guidance. Preserve complete bundles, existing parameter order and default-off access. See CHANGELOG and BUILD.
+
 ## 2026-12-13 · 文档交付更正 / Documentation policy
 
 以插件内置 HELP 为唯一操作说明，不再制作或发布独立手册。1.2.8 的交付清单更正为两个安装包和两份安装说明 TXT，取代下文初次发布时的清单。中文资料用中文文件名，英文资料用英文文件名。若发布平台不保留中文文件名，使用完整中文显示名和中文链接文字。

@@ -3,12 +3,18 @@
 #include <JuceHeader.h>
 #include <array>
 #include <memory>
+#include <thread>
 #include "BS1770LoudnessMatch.h"
 #include "DiodeBridgeCompressor.h"
 #include "MultiKey.h"
+#include "AgentHistory.h"
+
+namespace db5035 { class AgentEndpoint; }
 
 class DB5035AudioProcessor final : public juce::AudioProcessor,
-                                   private juce::AudioProcessorValueTreeState::Listener
+                                   private juce::AudioProcessorValueTreeState::Listener,
+                                   private juce::ValueTree::Listener,
+                                   private juce::AsyncUpdater
 {
 public:
     using APVTS = juce::AudioProcessorValueTreeState;
@@ -65,6 +71,10 @@ public:
     db5035::MultiKey& sidechainKeys() { return multiKey; }
     void setSidechainListen (bool on) noexcept { listen.store (on, std::memory_order_relaxed); }
     bool isSidechainListening() const noexcept { return listen.load (std::memory_order_relaxed); }
+    bool setAgentEnabled (bool enable);
+    bool isAgentEnabled() const noexcept { return agentRead->load (std::memory_order_relaxed) >= 0.5f; }
+    bool isAgentTransitionPending() const noexcept { return agentJob.joinable(); } // message thread
+    juce::String agentInstance() const;
 
     static APVTS::ParameterLayout createParameterLayout();
 
@@ -102,6 +112,9 @@ private:
     juce::ValueTree createCompareStateTree() const;
     void restoreCompareStateTree (const juce::ValueTree& state);
     void parameterChanged (const juce::String& parameterID, float newValue) override;
+    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
+    void handleAsyncUpdate() override;
+    bool syncAgentEndpoint();
 
     db5035::MultiKey multiKey;
     juce::UndoManager undoManager;
@@ -153,6 +166,15 @@ private:
     std::atomic<float> pendingGainReductionPeakDb { 0.0f };
     int vuMode = 0;
     int uiStyle = 0;
+    db5035::AgentHistory agentHistory;
+    const std::atomic<float>* agentRead = nullptr;
+    juce::ValueTree agentReadNode;
+    // The message thread never waits for file or socket I/O. Only the job
+    // accesses agentEndpoint between launch and completion.
+    std::thread agentJob;
+    std::atomic<bool> agentJobDone { false };
+    bool openingAgent = false;
+    std::unique_ptr<db5035::AgentEndpoint> agentEndpoint;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DB5035AudioProcessor)
 };
