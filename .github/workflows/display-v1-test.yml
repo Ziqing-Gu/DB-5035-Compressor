@@ -7,6 +7,7 @@ permissions:
   actions: read
 jobs:
   native:
+    if: "!contains(github.event.head_commit.message, '[paired-test]')"
     name: Native ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -70,4 +71,59 @@ jobs:
         with:
           name: DB5035-1.3.2-test-${{ matrix.arch }}
           path: check
+          retention-days: 14
+  repeat:
+    if: contains(github.event.head_commit.message, '[paired-test]')
+    name: Paired ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            baseline: Apple-Silicon-VST3
+            sha: e543e8f07f45be74146f671a1b93d6723cba57f590c3a5041a36530e35f193ca
+          - arch: x86_64
+            runner: macos-15-intel
+            baseline: Intel-x86_64-VST3
+            sha: e5add07798764e114bb09a2262099cc2f3ac3e6ef8ec89649d1ffd3ebd394a2e
+    runs-on: ${{ matrix.runner }}
+    env:
+      ROOT: source-vst3-aax-projucer-ui-fixes-20260614-194248/vst3-juce
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: DB-5035-Qing-Compressor-1.3.1-macOS-${{ matrix.baseline }}
+          path: prior
+          run-id: 50446963521
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: DB5035-1.3.2-test-${{ matrix.arch }}
+          path: current
+          run-id: 50619575559
+          github-token: ${{ github.token }}
+      - name: Compare existing native binaries, then verify TTL and fixture exit
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "$ARCH"
+          test "$(cat current/source-commit.txt)" = bb96c5503223beeb88f6c761529d407847870917
+          zip=$(find prior -name '*.zip' -type f -print -quit)
+          test "$(shasum -a 256 "$zip" | cut -d ' ' -f1)" = "${{ matrix.sha }}"
+          ditto -x -k "$zip" "$RUNNER_TEMP/old"
+          ditto -x -k "current/DB5035-1.3.2-$ARCH.vst3.zip" "$RUNNER_TEMP/new"
+          chmod +x current/display_probe
+          export DB5035_AGENT_DIR="$RUNNER_TEMP/paired"
+          mkdir -p "$DB5035_AGENT_DIR" logs
+          name="DB-5035 Qing Compressor.vst3"
+          codesign --verify --strict --deep "$RUNNER_TEMP/new/$name"
+          python3 -B -u "$ROOT/tests/paired.py" "$PWD/current/display_probe" "$RUNNER_TEMP/old/$name" "$RUNNER_TEMP/new/$name" | tee logs/paired.log
+          python3 -B -u "$ROOT/tests/expiry.py" "$ROOT/scripts" "$PWD/current/display_probe" "$RUNNER_TEMP/new/$name" | tee logs/expiry.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DB5035-1.3.2-paired-${{ matrix.arch }}
+          path: logs
           retention-days: 14
