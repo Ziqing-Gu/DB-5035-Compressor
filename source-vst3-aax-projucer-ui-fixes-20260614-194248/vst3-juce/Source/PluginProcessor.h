@@ -9,9 +9,10 @@
 #include "MultiKey.h"
 #include "AgentHistory.h"
 
-namespace db5035 { class AgentEndpoint; }
+namespace db5035 { class AgentEndpoint; class DisplayReader; }
 
 class DB5035AudioProcessor final : public juce::AudioProcessor,
+                                   private juce::VST3ClientExtensions,
                                    private juce::AudioProcessorValueTreeState::Listener,
                                    private juce::ValueTree::Listener,
                                    private juce::AsyncUpdater
@@ -21,6 +22,7 @@ public:
 
     DB5035AudioProcessor();
     ~DB5035AudioProcessor() override;
+    juce::VST3ClientExtensions* getVST3ClientExtensions() override { return this; }
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -167,6 +169,10 @@ private:
     int vuMode = 0;
     int uiStyle = 0;
     db5035::AgentHistory agentHistory;
+    friend class db5035::DisplayReader;
+    int32_t queryIAudioProcessor (const Steinberg::TUID, void**) override;
+    void detachDisplay() noexcept;
+    std::atomic<db5035::DisplayReader*> displayReader { nullptr };
     const std::atomic<float>* agentRead = nullptr;
     juce::ValueTree agentReadNode;
     // The message thread never waits for file or socket I/O. Only the job

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(DB5035Compressor VERSION 1.3.1)
+project(DB5035Compressor VERSION 1.3.2)
 
 option(DB5035_FETCH_JUCE "Download JUCE with CMake FetchContent" ON)
 option(DB5035_ENABLE_VINTAGE_UI "Build the optional hardware-inspired UI and its resources" ON)
@@ -89,6 +89,9 @@ target_sources(DB5035Compressor
         Source/AgentHistory.h
         Source/AgentEndpoint.h
         Source/AgentEndpoint.cpp
+        Source/DisplayReader.cpp
+        Source/DisplayProviderV1.h
+        Source/ReadDisplayVST3.h
         Source/MultiKey.cpp
         Source/MultiKey.h
         Source/KeyPanel.h
@@ -100,6 +103,8 @@ target_sources(DB5035Compressor
 )
 
 target_compile_features(DB5035Compressor PRIVATE cxx_std_17)
+target_include_directories(DB5035Compressor PRIVATE
+    "${JUCE_MODULES_DIR}/juce_audio_processors_headless/format_types/VST3_SDK")
 
 if(MSVC)
     target_compile_options(DB5035Compressor PRIVATE /utf-8)

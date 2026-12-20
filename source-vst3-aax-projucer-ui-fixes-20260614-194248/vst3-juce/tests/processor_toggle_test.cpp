@@ -651,6 +651,7 @@ void editorTests()
 }
 }
 #include "agent_tests.h"
+#include "display_tests.h"
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI init;
@@ -659,6 +660,7 @@ int main (int argc, char** argv)
         if (argc == 2 && std::string (argv[1]) == "--agent-host") return agentHost();
         stateTests(); lifecycleTests(); audioTests(); keyTests(); keyGestureTests(); listenTests(); modeTests();
         disconnectedExternalTests(); editorTests(); agentTests();
+        displayTests();
         std::cout << "PASS: " << checks << " processor runtime checks\n";
         return 0;
     }

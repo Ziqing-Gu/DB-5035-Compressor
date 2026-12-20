@@ -2,6 +2,7 @@
 #include "DiodeBridgeCompressor.h"
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <thread>
 
 namespace db5035
@@ -28,10 +29,13 @@ public:
     // single acquired size; retaining a page cannot stall the producer.
     struct Window
     {
-        explicit Window (int ms, unsigned epochIn)
-            : limitSeconds (ms * .001), epoch (epochIn), frames (new Frame[capacity]) {}
+        Window (int ms, unsigned epochIn, double expiryIn)
+            : limitSeconds (ms * .001), epoch (epochIn), expiresAt (expiryIn),
+              generation (nextGeneration.fetch_add (1, std::memory_order_relaxed)), frames (new Frame[capacity]) {}
         const double limitSeconds;
         const unsigned epoch;
+        const double expiresAt;
+        const uint64_t generation;
         std::unique_ptr<Frame[]> frames;
         std::atomic<int> count { 0 };
         std::atomic<End> end { End::live };
@@ -39,10 +43,13 @@ public:
         double seconds = 0;
     };
 
-    bool begin (int ms)
+    bool begin (int ms, double expiresAt = 0)
     {
         if (window || ms < 1 || ms > 10000) return false;
-        window = std::make_unique<Window> (ms, epoch.load());
+        auto nextWindow = std::make_unique<Window> (ms, epoch.load(), expiresAt);
+        const std::lock_guard<std::mutex> lock (lifetime);
+        expired = false;
+        window = std::move (nextWindow);
         pending.store (window.get());
         return true;
     }
@@ -57,10 +64,15 @@ public:
         if (window && window->end.load() == End::live)
             window->end.store (reason);
     }
-    void release()
+    void release (bool timedOut = false)
     {
         freeze();
-        window.reset();
+        std::unique_ptr<Window> retired;
+        {
+            const std::lock_guard<std::mutex> lock (lifetime);
+            expired = timedOut;
+            retired = std::move (window);
+        }
     }
     void resetStream() noexcept
     {
@@ -102,6 +114,12 @@ public:
     }
 
 private:
+    // Control thread owns the window. Only the optional display reader
+    // shares this lifetime guard. publish() and armed() never touch it.
+    friend class DisplayReader;
+    inline static std::atomic<uint64_t> nextGeneration { 1 };
+    mutable std::mutex lifetime;
+    bool expired = false;
     static_assert (std::atomic<Window*>::is_always_lock_free && std::atomic<bool>::is_always_lock_free
                    && std::atomic<int>::is_always_lock_free && std::atomic<End>::is_always_lock_free);
     std::atomic<Window*> pending { nullptr };

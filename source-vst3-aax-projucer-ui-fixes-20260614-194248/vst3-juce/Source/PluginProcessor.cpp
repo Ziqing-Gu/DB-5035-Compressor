@@ -136,6 +136,7 @@ DB5035AudioProcessor::DB5035AudioProcessor()
 
 DB5035AudioProcessor::~DB5035AudioProcessor()
 {
+    detachDisplay();
     agentReadNode.removeListener (this);
     if (agentJob.joinable()) agentJob.join();
     cancelPendingUpdate();

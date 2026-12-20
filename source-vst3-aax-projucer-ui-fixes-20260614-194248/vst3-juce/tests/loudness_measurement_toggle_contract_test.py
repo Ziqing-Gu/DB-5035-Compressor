@@ -13,10 +13,10 @@ def require(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
-require("project(DB5035Compressor VERSION 1.3.1)" in CMAKE,
-        "CMake product version is not 1.3.1")
-require('version="1.3.1"' in JUCER,
-        "Projucer product version is not 1.3.1")
+require("project(DB5035Compressor VERSION 1.3.2)" in CMAKE,
+        "CMake product version is not 1.3.2")
+require('version="1.3.2"' in JUCER,
+        "Projucer product version is not 1.3.2")
 
 host_bypass = PROCESSOR.index("ParamID::hostBypass, 1")
 measurement = PROCESSOR.index("ParamID::loudnessMeasurement, 2")
@@ -58,4 +58,4 @@ require('juce::String ("Version ") + JucePlugin_VersionString' in EDITOR,
 require("完全停止响度滤波" in EDITOR and "重新打开会从零开始一次新测量" in EDITOR,
         "Help must document the OFF bypass and fresh ON measurement behavior")
 
-print("PASS: DB-5035 1.3.1 loudness measurement toggle contract")
+print("PASS: DB-5035 1.3.2 loudness measurement toggle contract")

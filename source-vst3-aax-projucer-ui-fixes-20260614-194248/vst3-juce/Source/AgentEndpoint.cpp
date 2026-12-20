@@ -89,7 +89,7 @@ void AgentEndpoint::expire()
         const auto now = Time::getMillisecondCounterHiRes();
         if (now >= expiry)
         {
-            history.release();
+            history.release (true);
             initial = var();
         }
         else if (w->end.load() == AgentHistory::End::live)
@@ -240,9 +240,10 @@ juce::var AgentEndpoint::request (const juce::StringArray& args)
         const auto now = Time::getMillisecondCounterHiRes();
         deadline = now + 5000.0 + duration;
         expiry = now + 90000.0;
-        if (! history.begin (duration)) return status ("unavailable");
+        if (! history.begin (duration, expiry)) return status ("unavailable");
         auto response = status ("armed");
         put (response, "capture", capture);
+        put (response, "generation", (int64) history.snapshot()->generation);
         put (response, "ttl_seconds", 90);
         put (response, "block_limit", AgentHistory::capacity);
         put (response, "next_step", "Replay the same passage now via the authorised host or ask the user. Verify the range before comparing.");
@@ -274,6 +275,8 @@ juce::var AgentEndpoint::request (const juce::StringArray& args)
         put (reply, "next_step", "Recorded blocks only. Verify playback and position in the host. After edits, recapture the same passage; history is not recalculated.");
     put (reply, "capture", capture);
     put (reply, "kind", end == AgentHistory::End::live ? "realtime" : "frozen");
+    put (reply, "generation", (int64) w->generation);
+    put (reply, "revision", (int64) count * 2 + (end == AgentHistory::End::live ? 0 : 1));
     put (reply, "reason", endName (end));
     put (reply, "valid_blocks", count);
     put (reply, "offset", offset);
