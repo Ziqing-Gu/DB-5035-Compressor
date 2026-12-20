@@ -1,6 +1,6 @@
 # DB-5035 Qing Compressor
 
-Qing Audio · 1.3.1 Stable
+Qing Audio · 1.3.2 Stable
 
 ## 1. 产品介绍 / About the product
 
@@ -40,6 +40,8 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 ## 3. 最新版本下载与安装说明 / Latest downloads and installation guides
 
+1.3.2 源码已更新，安装包发布前下方仍为 1.3.1。 / The 1.3.2 source is available. Until its installers are published, the downloads below remain 1.3.1.
+
 **[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.3.1 Stable · 2026-12-19](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.3.1)
 
 | 系统与格式 / Platform and format | 下载 / Download |
@@ -70,6 +72,13 @@ Windows x64：复用已验证的 VST3，隔离验证全新安装和从 1.3.0 升
 Windows x64: reused the validated VST3 and tested a clean install and an upgrade from 1.3.0 in isolation. Mac: native Apple Silicon and Intel processor and loudness tests, Apple Silicon auval, single-format and default dual-format installations and preservation of deselected AU passed. Not manually tested in every host.
 
 ## 4. 逐版本更新记录 / Version history
+
+### 1.3.2 · 2026-12-20 · Stable
+
+- **VST3：关窗后仍可查看已采集的压缩曲线。** 支持 Display V1 的宿主可从同一已授权实例读取最近最多 128 个连续音频块的输入、输出和增益衰减峰值。可区分实时与冻结记录；没有可用记录或已过期时不会显示成零。它不是音频波形。
+- **VST3: inspect captured compression after closing the editor.** A Display V1 host can read input, output and gain-reduction peaks from up to 128 recent contiguous audio blocks of the same authorized instance. Live and frozen records remain distinct. Missing or expired data is not reported as zero. This is not a waveform.
+- Agent Read 默认关闭。发现接口不会授予权限或触发采集；仍需用原助手发起采集。改参后请重新采集并重播同一段。AU 保留原助手，不提供 VST3 专用接口。压缩、LUFS、参数和插件标识不变。
+- Agent Read stays off by default. Discovery neither grants access nor starts recording. Request a capture with the existing helper and replay the same passage after edits. AU retains its helper without the VST3-only interface. Compression, LUFS, parameters and plug-in identity are unchanged.
 
 ### 1.3.1 · 2026-12-19 · Stable
 

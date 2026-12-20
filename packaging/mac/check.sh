@@ -2,7 +2,7 @@
 # Runs only in a disposable hosted CI machine, never on a user's Mac.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" = true && "$DB_RUNNER" = github-hosted ]]
-pkg="$PWD/DB-5035-Qing-Compressor-1.3.1-macOS.pkg"
+pkg="$PWD/DB-5035-Qing-Compressor-1.3.2-macOS.pkg"
 base="/Library/Audio/Plug-Ins"
 name="DB-5035 Qing Compressor"
 vst="$base/VST3/$name.vst3"
@@ -13,7 +13,7 @@ plutil -p choices.plist
 check() {
   codesign --verify --deep --strict "$1"
   lipo "$1/Contents/MacOS/$name" -verify_arch arm64 x86_64
-  test "$(plutil -extract CFBundleShortVersionString raw "$1/Contents/Info.plist")" = 1.3.1
+  test "$(plutil -extract CFBundleShortVersionString raw "$1/Contents/Info.plist")" = 1.3.2
   shasum -a 256 "$1/Contents/MacOS/$name"
 }
 only() {

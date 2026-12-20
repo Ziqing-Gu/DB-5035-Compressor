@@ -2,7 +2,7 @@
 # Combine verified native CI products without recompiling either architecture.
 set -euo pipefail
 name="DB-5035 Qing Compressor"
-version=1.3.1
+version=1.3.2
 work=$(mktemp -d)
 prefix="DB-5035-Qing-Compressor-$version-macOS"
 unpack() {
@@ -15,8 +15,34 @@ unpack() {
   ditto -x -k "$zip" "$work/$2"
   codesign --verify --deep --strict "$work/$2/$name.$3"
 }
-unpack Apple-Silicon-VST3 vst3 vst3
-unpack Intel-x86_64-VST3 intel vst3
+if [[ "${REUSE_NATIVE:-false}" = true ]]; then
+  native_commit=bb96c5503223beeb88f6c761529d407847870917
+  root=source-vst3-aax-projucer-ui-fixes-20260614-194248/vst3-juce
+  # Do not substitute binaries if any product/build inputs differ.
+  git diff --exit-code "$native_commit" "$SOURCE_SHA" -- "$root" "$root/../clap-juce-extensions" ":(exclude)$root/tests"
+  native() {
+    local folder="verified/DB5035-$version-test-$1"
+    local zip="$folder/DB5035-$version-$1.vst3.zip"
+    local bundle="$work/$2/$name.vst3"
+    test "$(cat "$folder/source-commit.txt")" = "$native_commit"
+    test "$(shasum -a 256 "$zip" | awk '{print $1}')" = "$3"
+    grep -q '5706 processor runtime checks' "$folder/processor.log"
+    grep -q 'PASS QI measured/frozen' "$folder/interop.log"
+    ditto -x -k "$zip" "$work/$2"
+    codesign --verify --deep --strict "$bundle"
+    test "$(lipo -archs "$bundle/Contents/MacOS/$name")" = "$1"
+    test "$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")" = "$version"
+    for f in agent-guide.json db5035_agent.py; do
+      cmp "$root/scripts/$f" "$bundle/Contents/Resources/$f"
+    done
+    shasum -a 256 "$zip" "$bundle/Contents/MacOS/$name"
+  }
+  native arm64 vst3 fd91bb355efc7476e8fc943740d512f6f13288a7a6ab201a417ae0bc18087261
+  native x86_64 intel f04becb2997dcae0763193ffbc72bd41fed42436c042bdbbc316bdcd78958d36
+else
+  unpack Apple-Silicon-VST3 vst3 vst3
+  unpack Intel-x86_64-VST3 intel vst3
+fi
 unpack Universal-2-AU au component
 
 bin="$name.vst3/Contents/MacOS/$name"

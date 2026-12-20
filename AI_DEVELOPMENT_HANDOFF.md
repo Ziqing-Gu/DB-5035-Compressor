@@ -1,5 +1,11 @@
 # DB-5035 Qing Compressor — AI Development Handoff
 
+## 2026-12-20 · 1.3.2 Stable
+
+VST3 按需读取目标实例的授权块峰值，复用原采集和冻结机制。保留默认关闭、撤销、实例隔离、原生助手及音频线程边界。发布前分别在 Windows x64 和两种原生 Mac 架构用独立宿主与上一版对照。每次改动须继续追加真实过程与限制。
+
+VST3 reads authorized block peaks from the same instance, reusing the original capture and freeze mechanism. Preserve default-off access, revocation, isolation, the original helper and the audio-thread boundary. An independent host compared this build with the prior version on Windows x64 and both Mac architectures. Append changes and limitations on future updates.
+
 ## 2026-12-19 · 1.3.1 Stable
 
 1.2.9 增加本机按需计量，1.3.0 开放宿主自动化，1.3.1 补齐关闭时的读取说明及复测提示。保留完整插件包、原参数顺序及默认关闭状态。详见 CHANGELOG 与 BUILD。

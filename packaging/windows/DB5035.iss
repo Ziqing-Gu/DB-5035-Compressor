@@ -1,5 +1,5 @@
 #define Product "DB-5035 Qing Compressor"
-#define Version "1.3.1"
+#define Version "1.3.2"
 #define Bundle Product + ".vst3"
 [Setup]
 AppId=QingAudio.DB5035.VST3
@@ -26,7 +26,7 @@ CreateUninstallRegKey=StandardDestination
 UninstallDisplayName={#Product} (VST3)
 UninstallFilesDir={commonpf64}\Qing Audio\DB-5035\Uninstall
 OutputDir={#OutputRoot}
-OutputBaseFilename=DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup
+OutputBaseFilename=DB-5035-Qing-Compressor-1.3.2-Windows-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no

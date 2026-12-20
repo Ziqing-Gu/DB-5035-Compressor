@@ -1,5 +1,17 @@
 # Changelog / 版本记录
 
+## 2026-12-20 · v1.3.1 → v1.3.2
+
+### 1.3.2 · 2026-12-20 · Stable
+
+- **VST3：关窗后仍可查看已采集的压缩曲线。** 支持 Display V1 的宿主可从同一已授权实例读取最近最多 128 个连续音频块的输入、输出和增益衰减峰值。可区分实时与冻结记录；没有可用记录或已过期时不会显示成零。它不是音频波形。
+- **VST3: inspect captured compression after closing the editor.** A Display V1 host can read input, output and gain-reduction peaks from up to 128 recent contiguous audio blocks of the same authorized instance. Live and frozen records remain distinct. Missing or expired data is not reported as zero. This is not a waveform.
+- Agent Read 默认关闭。发现接口不会授予权限或触发采集；仍需用原助手发起采集。改参后请重新采集并重播同一段。AU 保留原助手，不提供 VST3 专用接口。压缩、LUFS、参数和插件标识不变。
+- Agent Read stays off by default. Discovery neither grants access nor starts recording. Request a capture with the existing helper and replay the same passage after edits. AU retains its helper without the VST3-only interface. Compression, LUFS, parameters and plug-in identity are unchanged.
+
+- 按需复用已有历史，不另起分析器、不消耗界面峰值。每次采集有独立代次和修订号；时间从采集开始计，不是工程的绝对时间。遇到不等长块或跳转，使用原生助手查看详情。请退出宿主后升级原格式的整个插件包。没有单独的 DSP 修复。
+- Reads reuse retained history without another analyzer or consuming GUI peaks. Each capture has a generation and revision. Time is capture-relative, not an absolute project position. For irregular blocks or seeks use the original helper. Quit hosts before updating the entire bundle in the existing format. No separate DSP fix.
+
 ## 2026-12-19 · v1.2.8 → v1.3.1
 
 1.2.9 与 1.3.0 未单独发布。三版均保留现有插件标识、音频算法与原参数顺序。升级请保存工程、退出宿主，覆盖同一格式的完整插件包；不要只换二进制文件。插件护士旧发送端的 PDC 限制仍适用。

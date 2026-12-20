@@ -11,6 +11,10 @@ on:
         type: choice
         default: all
         options: [all, arm64-and-au, intel, au, installer]
+      reuse_native:
+        description: With targets=au, package the verified 1.3.2 native VST3 artifacts (run 50619575559)
+        type: boolean
+        default: false
       build_run:
         description: For installer-only recovery, original build run ID (set source_ref to its full SHA)
         type: string
@@ -26,9 +30,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.targets == 'au' && '[{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Universal-2-AU"}]' || inputs.targets == 'arm64-and-au' && '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Apple-Silicon-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Universal-2-AU"}]' || inputs.targets == 'intel' && '[{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Intel-x86_64-VST3"}]' || '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Apple-Silicon-VST3"},{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Intel-x86_64-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.1-macOS-Universal-2-AU"}]') }}
+        include: ${{ fromJSON(inputs.targets == 'au' && '[{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Universal-2-AU"}]' || inputs.targets == 'arm64-and-au' && '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Apple-Silicon-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Universal-2-AU"}]' || inputs.targets == 'intel' && '[{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Intel-x86_64-VST3"}]' || '[{"label":"Apple Silicon VST3","runner":"macos-15","arch":"arm64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Apple-Silicon-VST3"},{"label":"Intel x86_64 VST3","runner":"macos-15-intel","arch":"x86_64","format":"VST3","extension":"vst3","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Intel-x86_64-VST3"},{"label":"Universal 2 AU","runner":"macos-15","arch":"arm64;x86_64","format":"AU","extension":"component","package":"DB-5035-Qing-Compressor-1.3.2-macOS-Universal-2-AU"}]') }}
     env:
-      DB_VERSION: 1.3.1
+      DB_VERSION: 1.3.2
       EXPECTED_ARCH: ${{ matrix.arch }}
       PACKAGE: ${{ matrix.package }}
       BUNDLE: build-macos/DB5035Compressor_artefacts/Release/${{ matrix.format }}/DB-5035 Qing Compressor.${{ matrix.extension }}
@@ -139,21 +143,31 @@ jobs:
     name: Universal installer and component selection tests
     if: >-
       always() && !cancelled() &&
-      ((inputs.targets == 'all' && needs.build-macos.result == 'success') ||
+      (((inputs.targets == 'all' || (inputs.targets == 'au' && inputs.reuse_native)) && needs.build-macos.result == 'success') ||
       (inputs.targets == 'installer' && inputs.build_run != '' && inputs.source_ref != ''))
     needs: build-macos
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        if: inputs.reuse_native && (inputs.targets == 'au' || inputs.targets == 'installer')
+        with:
+          pattern: DB5035-1.3.2-test-*
+          path: verified
+          github-token: ${{ github.token }}
+          run-id: 50619575559
       - uses: actions/download-artifact@v4
         with:
-          pattern: DB-5035-Qing-Compressor-1.3.1-macOS-*
+          pattern: DB-5035-Qing-Compressor-1.3.2-macOS-*
           path: inputs
           github-token: ${{ github.token }}
           run-id: ${{ inputs.targets == 'installer' && inputs.build_run || github.run_id }}
       - name: Combine matching slices and verify the installation matrix
         env:
           SOURCE_SHA: ${{ inputs.source_ref || github.sha }}
+          REUSE_NATIVE: ${{ inputs.reuse_native && (inputs.targets == 'au' || inputs.targets == 'installer') }}
           DB_RUNNER: ${{ runner.environment }}
         run: |
           set -eo pipefail
@@ -162,9 +176,9 @@ jobs:
           shasum -a 256 *.pkg | tee installer.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: DB-5035-1.3.1-mac-installer
+          name: DB-5035-1.3.2-mac-installer
           path: |
-            DB-5035-Qing-Compressor-1.3.1-macOS.pkg
+            DB-5035-Qing-Compressor-1.3.2-macOS.pkg
             installer.sha256
             choices.plist
             install-*.log
