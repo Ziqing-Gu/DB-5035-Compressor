@@ -40,16 +40,14 @@ The image shows Match in 1.2.0; 1.2.2 adds LUFS ON/OFF to the same strip. Vintag
 
 ## 3. 最新版本下载与安装说明 / Latest downloads and installation guides
 
-1.3.2 源码已更新，安装包发布前下方仍为 1.3.1。 / The 1.3.2 source is available. Until its installers are published, the downloads below remain 1.3.1.
+**[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.3.2 Stable · 2026-12-20](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.3.2)
 
-**[下载最新版 / Download latest](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/latest)** · [1.3.1 Stable · 2026-12-19](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/tag/v1.3.1)
-
-| 系统与格式 / Platform and format | 下载 / Download |
+| 平台与格式 / Platform and format | 下载 / Download |
 | --- | --- |
-| Windows 10/11 x64 · VST3 | [DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup.exe](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-Windows-x64-Setup.exe) |
-| macOS 11+ · Apple Silicon / Intel · VST3 / AU | [DB-5035-Qing-Compressor-1.3.1-macOS.pkg](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-macOS.pkg) |
-| 中文安装与升级 | [DB-5035-1.3.1-中文安装说明.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-1.3.1-.txt) |
-| Installation & upgrade | [DB-5035-Qing-Compressor-1.3.1-Install-EN.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.1/DB-5035-Qing-Compressor-1.3.1-Install-EN.txt) |
+| Windows 10/11 x64 · VST3 | [DB-5035-Qing-Compressor-1.3.2-Windows-x64-Setup.exe](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.2/DB-5035-Qing-Compressor-1.3.2-Windows-x64-Setup.exe) |
+| macOS 11+ · Apple Silicon / Intel · VST3 / AU | [DB-5035-Qing-Compressor-1.3.2-macOS.pkg](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.2/DB-5035-Qing-Compressor-1.3.2-macOS.pkg) |
+| 中文安装与升级 | [DB-5035-1.3.2-中文安装说明.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.2/DB-5035-1.3.2-.txt) |
+| Installation & upgrade | [DB-5035-Qing-Compressor-1.3.2-Install-EN.txt](https://github.com/Ziqing-Gu/DB-5035-Compressor/releases/download/v1.3.2/DB-5035-Qing-Compressor-1.3.2-Install-EN.txt) |
 
 操作说明见插件内置 **HELP**。 / For usage instructions, open **HELP** in the plug-in.
 
@@ -65,11 +63,11 @@ Save sessions, quit all hosts, run the installer for your platform and rescan. M
 
 Keep the format used by older sessions. QQ ChainScope Multi requires a shared process; use the DAW sidechain if an older sender drops blocks under delay compensation. Agent history contains block peaks, not waveforms or screenshots. Install the entire bundle to retain the offline guide.
 
-**验证 / Verification** · [源码 / Source](https://github.com/Ziqing-Gu/DB-5035-Compressor/tree/458d764f5921cd8238e2595d6e2ab50facae572e) · [macOS CI](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/50446963521)
+**验证 / Verification** · [源码 / Source](https://github.com/Ziqing-Gu/DB-5035-Compressor/tree/v1.3.2) · [VST3](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/50619575559) · [AU + PKG](https://github.com/Ziqing-Gu/DB-5035-Compressor/actions/runs/50644872241)
 
-Windows x64：复用已验证的 VST3，隔离验证全新安装和从 1.3.0 升级。Mac：Apple Silicon 和 Intel 原生处理器及响度测试、Apple Silicon 的 auval、VST3 与 AU 单选、全选及保留未选 AU 测试通过。未逐一人工测试所有宿主。
+Windows x64：已验证全新安装及从 1.3.1 原位升级。Windows 和两种 Mac 架构的 VST3 均通过独立宿主读数对照。Mac AU 在 Apple Silicon 上通过 auval，Intel AU 核验架构。已验证 VST3 / AU 单选、全选和保留未选的 AU。未逐一测试所有宿主。
 
-Windows x64: reused the validated VST3 and tested a clean install and an upgrade from 1.3.0 in isolation. Mac: native Apple Silicon and Intel processor and loudness tests, Apple Silicon auval, single-format and default dual-format installations and preservation of deselected AU passed. Not manually tested in every host.
+Windows x64: clean installation and an upgrade from 1.3.1 were verified. Independent hosts checked VST3 readouts on Windows and both Mac architectures. AU passed auval on Apple Silicon; the Intel AU slice was checked for architecture. The Mac installer passed single- and dual-format tests, including preserving a deselected AU. Not tested in every host.
 
 ## 4. 逐版本更新记录 / Version history
 
